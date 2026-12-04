@@ -25,6 +25,7 @@ public:
     USkeletalMesh* Build(FText& OutError) const;
     USkeletalMesh* SaveNew(FText& OutError) const;
     bool LoadAssembly(USkeletalMesh* Mesh, FText& OutError);
+    static bool UpdateMesh(USkeletalMesh* Source, USkeletalMesh* Target, FText& OutError);
 
     UFUNCTION()
     TArray<FString> GetAttachmentNames() const;

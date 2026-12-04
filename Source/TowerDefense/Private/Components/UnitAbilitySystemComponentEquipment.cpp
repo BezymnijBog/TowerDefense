@@ -17,7 +17,7 @@ void UUnitAbilitySystemComponent::ApplyEquipment()
     USkeletalMesh* Mesh = Character && Character->GetMesh() ? Character->GetMesh()->GetSkeletalMeshAsset() : nullptr;
     const UUnitEquipmentAssembly* Assembly =
         Mesh ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
-    if (!Assembly || !IsValid(AttributeSet) || EquipmentEffectHandle.IsValid())
+    if (!Assembly || Assembly->bBakedIntoUnitDefaults || !IsValid(AttributeSet) || EquipmentEffectHandle.IsValid())
     {
         return;
     }

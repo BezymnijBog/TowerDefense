@@ -3,6 +3,8 @@
 #include "UnitMeshBuilder.h"
 
 #include "Animation/Skeleton.h"
+#include "ComponentReregisterContext.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "Engine/StaticMesh.h"
@@ -10,6 +12,9 @@
 #include "SkeletalMeshAttributes.h"
 #include "SkeletalMeshOperations.h"
 #include "StaticToSkeletalMeshConverter.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "RenderingThread.h"
+#include "UObject/UObjectIterator.h"
 
 namespace
 {
@@ -307,4 +312,51 @@ USkeletalMesh* UnitMeshBuilder::Build(const FUnitMeshParts& Parts, FText& OutErr
     }
     Mesh->SetPhysicsAsset(Parts.Body->GetPhysicsAsset());
     return Mesh;
+}
+
+bool UnitMeshBuilder::ReplaceGeometry(USkeletalMesh* Source, USkeletalMesh* Target, FText& OutError)
+{
+    if (!Source || !Target || Source == Target || !Source->GetMeshDescription(0))
+    {
+        return Fail(TEXT("A prepared mesh and a different destination mesh are required."), OutError);
+    }
+    FMeshDescription Description(*Source->GetMeshDescription(0));
+    TArray<UActorComponent*> Components;
+    for (TObjectIterator<USkeletalMeshComponent> It; It; ++It)
+    {
+        if (It->GetSkeletalMeshAsset() == Target && It->IsRegistered())
+        {
+            Components.Add(*It);
+        }
+    }
+    FMultiComponentReregisterContext Reregister(Components);
+    Target->Modify();
+    Target->PreEditChange(nullptr);
+    Target->ReleaseResources();
+    FlushRenderingCommands();
+    for (int32 LOD = 0; LOD < Target->GetLODNum(); ++LOD)
+    {
+        Target->ClearMeshDescriptionAndBulkData(LOD);
+    }
+    Target->GetImportedModel()->LODModels.Empty();
+    Target->SetNumSourceModels(0);
+    Target->GetMeshOnlySocketList().Reset();
+    Target->SetSkeleton(Source->GetSkeleton());
+    Target->SetRefSkeleton(Source->GetRefSkeleton());
+    for (const USkeletalMeshSocket* Socket : Source->GetMeshOnlySocketList())
+    {
+        Target->GetMeshOnlySocketList().Add(DuplicateObject<USkeletalMeshSocket>(Socket, Target));
+    }
+    FStaticToSkeletalMeshConverter::FInitializationParams Parameters;
+    Parameters.Materials = Source->GetMaterials();
+    TArray<const FMeshDescription*> Descriptions{ &Description };
+    const bool bBuilt = FStaticToSkeletalMeshConverter::InitializeSkeletalMeshFromMeshDescriptions(Target, Descriptions, Source->GetRefSkeleton(), Parameters);
+    Target->SetPhysicsAsset(Source->GetPhysicsAsset());
+    Target->PostEditChange();
+    std::ignore = Target->MarkPackageDirty();
+    if (!bBuilt)
+    {
+        return Fail(TEXT("Unable to rebuild the unit mesh. Changes remain unsaved."), OutError);
+    }
+    return true;
 }

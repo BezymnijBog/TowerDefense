@@ -16,4 +16,8 @@ class TOWERDEFENSE_API UUnitEquipmentAssembly : public UAssetUserData
 public:
     UPROPERTY(VisibleAnywhere, Category = "Equipment")
     FUnitEquipmentLoadout Loadout;
+
+    // Unit Editor has already included item bonuses and tags in the generated unit defaults.
+    UPROPERTY(VisibleAnywhere, Category = "Equipment")
+    bool bBakedIntoUnitDefaults = false;
 };

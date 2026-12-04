@@ -29,6 +29,9 @@ USkeletalMesh* UUnitMeshEditorModel::Build(FText& OutError) const
         UUnitEquipmentAssembly* Equipment = NewObject<UUnitEquipmentAssembly>(Mesh);
         Equipment->Loadout = Parts.Equipment;
         Mesh->AddAssetUserData(Equipment);
+        UUnitMeshAssembly* Recipe = NewObject<UUnitMeshAssembly>(Mesh);
+        Recipe->Parts = Parts;
+        Mesh->AddAssetUserData(Recipe);
     }
     return Mesh;
 }
@@ -93,9 +96,6 @@ USkeletalMesh* UUnitMeshEditorModel::SaveNew(FText& OutError) const
 
     Mesh->ClearFlags(RF_Transient);
     Mesh->SetFlags(RF_Public | RF_Standalone | RF_Transactional);
-    UUnitMeshAssembly* Recipe = NewObject<UUnitMeshAssembly>(Mesh);
-    Recipe->Parts = Parts;
-    Mesh->AddAssetUserData(Recipe);
     FAssetRegistryModule::AssetCreated(Mesh);
     std::ignore = Mesh->MarkPackageDirty();
     return Mesh;
@@ -113,6 +113,11 @@ bool UUnitMeshEditorModel::LoadAssembly(USkeletalMesh* Mesh, FText& OutError)
     AssetName = Mesh->GetName() + TEXT("_Copy");
     OutputFolder.Path = FPackageName::GetLongPackagePath(Mesh->GetOutermost()->GetName());
     return true;
+}
+
+bool UUnitMeshEditorModel::UpdateMesh(USkeletalMesh* Source, USkeletalMesh* Target, FText& OutError)
+{
+    return UnitMeshBuilder::ReplaceGeometry(Source, Target, OutError);
 }
 
 TArray<FString> UUnitMeshEditorModel::GetAttachmentNames() const

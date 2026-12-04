@@ -15,6 +15,7 @@
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
 #include "Equipment/UnitEquipmentAssembly.h"
+#include "UnitCharacterRecipe.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/PackageName.h"
@@ -61,6 +62,7 @@ UUnitEditorModel::UUnitEditorModel()
 {
     CreationParentClass = ADefenderCharacter::StaticClass();
     MeshTransform = FTransform(FRotator(0., -90., 0.), FVector(0., 0., -90.));
+    OutputFolder.Path = TEXT("/Game/TowerDefense/Core/Units");
     ResetAttributes();
 }
 
@@ -113,65 +115,62 @@ bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
         OutError = FText::FromString(TEXT("Only Defender (0) and Enemy (1) teams are supported."));
         return false;
     }
+    if (!ReadRecipe(Unit->GetMesh()->GetSkeletalMeshAsset(), Blueprint, OutError))
+    {
+        return false;
+    }
     SourceUnit = Blueprint;
     LoadedUnit = Blueprint;
     CreationTemplate = nullptr;
     AttributeTable = Table;
     CreationParentClass = Blueprint->ParentClass;
-    UnitName = Blueprint->GetName();
-    UnitName.RemoveFromStart(TEXT("BP_"));
-    if (!UnitName.RemoveFromStart(TEXT("Enemy_")))
-    {
-        UnitName.RemoveFromStart(TEXT("Defender_"));
-    }
     Team = TeamId == Teams::TeamPlayer ? EUnitEditorTeam::Defender : EUnitEditorTeam::Enemy;
     ReadCharacterSettings(Unit);
-    ReadAttributeTable(Table);
-    return true;
+    const UUnitCharacterRecipe* Recipe = Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass()));
+    DefaultTags = Recipe->InnateTags;
+    return RefreshAttributes(OutError);
 }
 
-bool UUnitEditorModel::MakeAssetPaths(const FString& Name, EUnitEditorTeam UnitTeam, FString& OutBlueprintPath, FString& OutTablePath, FText& OutError)
+bool UUnitEditorModel::ReadRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint, FText& OutError)
 {
-    if (Name.IsEmpty() || !(FChar::IsAlpha(Name[0]) || Name[0] == TEXT('_')))
+    const UUnitCharacterRecipe* Recipe = Mesh ? Cast<UUnitCharacterRecipe>(Mesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
+    const UUnitEquipmentAssembly* Assembly =
+        Mesh ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
+    if (!Recipe || !Assembly || Recipe->Blueprint != FSoftObjectPath(Blueprint))
     {
-        OutError = FText::FromString(TEXT("UnitName must start with a letter or underscore."));
+        OutError = FText::FromString(TEXT("This Blueprint has no owned unit recipe. Select its class as Base Class to create a new unit."));
         return false;
     }
-    for (TCHAR Character : Name)
-    {
-        if (!FChar::IsAlnum(Character) && Character != TEXT('_'))
-        {
-            OutError = FText::FromString(TEXT("UnitName may contain only letters, digits and underscores."));
-            return false;
-        }
-    }
-    const FString Side = UnitTeam == EUnitEditorTeam::Enemy ? TEXT("Enemy") : TEXT("Defender");
-    OutBlueprintPath = TEXT("/Game/TowerDefense/Core/Actors/") + (UnitTeam == EUnitEditorTeam::Enemy ? FString(TEXT("Enemy")) : FString(TEXT("Defenders")))
-        + TEXT("/BP_") + Side + TEXT("_") + Name;
-    OutTablePath = TEXT("/Game/TowerDefense/Core/Miscellaneous/DefaultAttributes/") + Side + TEXT("/DT_") + Side + TEXT("Attributes_") + Name;
-    return FPackageName::IsValidLongPackageName(OutBlueprintPath, false, &OutError) && FPackageName::IsValidLongPackageName(OutTablePath, false, &OutError);
+    Equipment = Assembly->Loadout;
+    StrengthAttributes = Recipe->Strength;
+    DexterityAttributes = Recipe->Dexterity;
+    HealthAttributes = Recipe->Health;
+    RewardAttributes = Recipe->Reward;
+    UnitName = Recipe->UnitName;
+    OutputFolder.Path = FPackageName::GetLongPackagePath(Blueprint->GetOutermost()->GetName());
+    return true;
 }
 
 bool UUnitEditorModel::Validate(FText& OutError) const
 {
-    UClass* UnitClass = LoadedUnit ? LoadedUnit->GeneratedClass.Get() : CreationTemplate ? CreationTemplate->GeneratedClass.Get() : CreationParentClass.Get();
+    UClass* UnitClass = CreationParentClass.Get();
     if (!UnitClass || !UnitClass->IsChildOf(ATowerDefenseAICharacter::StaticClass()) || UnitClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated))
     {
         OutError = FText::FromString(TEXT("Choose a non-abstract character parent or load a unit template."));
         return false;
     }
-    if (!SkeletalMesh || !AnimationClass || !ControllerClass)
+    if (!ValidateInputs(OutError))
     {
-        OutError = FText::FromString(TEXT("Select a skeletal mesh, animation class and AI controller."));
         return false;
     }
-    const UUnitEquipmentAssembly* Equipment = Cast<UUnitEquipmentAssembly>(SkeletalMesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass()));
-    if (Equipment && !Equipment->Loadout.Validate(OutError))
+    if (!AnimationClass || !ControllerClass)
     {
+        OutError = FText::FromString(
+            TEXT("The base class needs an animation class and AI controller. Select a configured Blueprint class or set the advanced unit settings."));
         return false;
     }
     const UAnimBlueprintGeneratedClass* AnimClass = Cast<UAnimBlueprintGeneratedClass>(AnimationClass.Get());
-    if (AnimClass && AnimClass->GetTargetSkeleton() && !AnimClass->GetTargetSkeleton()->IsCompatibleForEditor(SkeletalMesh->GetSkeleton()))
+    if (AnimClass && AnimClass->GetTargetSkeleton() && !AnimClass->GetTargetSkeleton()->IsCompatibleForEditor(Equipment.Body->SkeletalMesh->GetSkeleton()))
     {
         OutError = FText::FromString(TEXT("The animation Blueprint and mesh must use compatible skeletons."));
         return false;
@@ -192,29 +191,28 @@ bool UUnitEditorModel::Validate(FText& OutError) const
 
 bool UUnitEditorModel::AreAttributesValid(FText& OutError) const
 {
-    TSet<FName> Names;
-    for (const FUnitEditorAttribute& Attribute : Attributes)
+    TArray<FUnitEditorAttribute> Values;
+    if (!ComposeAttributes(Values, OutError))
     {
-        if (!FindFProperty<FStructProperty>(UAICharacterAttributeSet::StaticClass(), Attribute.Name) || Names.Contains(Attribute.Name)
-            || !FMath::IsFinite(Attribute.BaseValue) || !FMath::IsFinite(Attribute.MinValue) || !FMath::IsFinite(Attribute.MaxValue))
+        return false;
+    }
+    for (const FUnitEditorAttribute& Value : Values)
+    {
+        if ((Value.Name == TEXT("Strength") || Value.Name == TEXT("Dexterity") || Value.Name == TEXT("Health")) && Value.BaseValue <= 0.f)
         {
-            OutError = FText::FromString(TEXT("Attribute rows must be unique, valid and contain finite values."));
+            OutError = FText::FromString(TEXT("Final Strength, Dexterity and Health must be positive."));
             return false;
         }
-        Names.Add(Attribute.Name);
-    }
-    for (TFieldIterator<FStructProperty> It(UAICharacterAttributeSet::StaticClass()); It; ++It)
-    {
-        if (It->Struct == FGameplayAttributeData::StaticStruct() && !Names.Contains(It->GetFName()))
+        if (Value.Name == TEXT("DeathThresholds") && (Value.BaseValue < 1.f || Value.BaseValue > 5.f))
         {
-            OutError = FText::FromString(TEXT("All character attributes must be present. Reload the unit to restore deleted rows."));
+            OutError = FText::FromString(TEXT("Final DeathThresholds must be between 1 and 5. Include it in an input attribute set."));
             return false;
         }
     }
     return true;
 }
 
-bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, FText& OutError)
+bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, USkeletalMesh* Mesh, FText& OutError)
 {
     if (!Validate(OutError))
     {
@@ -223,7 +221,7 @@ bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, FText& 
     ATowerDefenseAICharacter* Unit =
         Blueprint && Blueprint->GeneratedClass ? Cast<ATowerDefenseAICharacter>(Blueprint->GeneratedClass->GetDefaultObject()) : nullptr;
     UAbilitySystemComponent* AbilitySystem = Unit ? Unit->GetAbilitySystemComponent() : nullptr;
-    if (!Unit || !AbilitySystem || !Table || Table->GetRowStruct() != FAttributeMetaData::StaticStruct()
+    if (!Unit || !AbilitySystem || !Table || !Mesh || Table->GetRowStruct() != FAttributeMetaData::StaticStruct()
         || FindAttributeDefaults(AbilitySystem) == AmbiguousAttributeDefaults)
     {
         OutError = FText::FromString(TEXT("Invalid character, AbilitySystem or attribute table."));
@@ -234,8 +232,10 @@ bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, FText& 
     AbilitySystem->Modify();
     Unit->GetMesh()->Modify();
     Table->Modify();
+    SkeletalMesh = Mesh;
     ApplyCharacterSettings(Unit);
     ApplyAttributeTable(AbilitySystem, Table);
+    WriteMeshRecipe(Mesh, Blueprint);
     FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
     FKismetEditorUtilities::CompileBlueprint(Blueprint);
     if (Blueprint->Status == BS_Error)
@@ -266,20 +266,21 @@ void UUnitEditorModel::ReadCharacterSettings(ATowerDefenseAICharacter* Unit)
     }
 }
 
-void UUnitEditorModel::ReadAttributeTable(const UDataTable* Table)
+void UUnitEditorModel::UseParentDefaults()
 {
-    ResetAttributes();
-    for (FUnitEditorAttribute& Attribute : Attributes)
+    if (CreationParentClass)
     {
-        const FAttributeMetaData* Row = Table ? Table->FindRow<FAttributeMetaData>(MakeAttributeRowName(Attribute.Name), TEXT("UnitEditor"), false) : nullptr;
-        Attribute.BaseValue = Row ? Row->BaseValue : Attribute.BaseValue;
-        if (Row)
+        ATowerDefenseAICharacter* Unit = CreationParentClass->GetDefaultObject<ATowerDefenseAICharacter>();
+        ReadCharacterSettings(Unit);
+        const UUnitCharacterRecipe* Recipe =
+            SkeletalMesh ? Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
+        if (Recipe)
         {
-            Attribute.MinValue = Row->MinValue;
-            Attribute.MaxValue = Row->MaxValue;
-            Attribute.DerivedAttributeInfo = Row->DerivedAttributeInfo;
-            Attribute.bCanStack = Row->bCanStack;
+            // Equipment is selected afresh; do not inherit baked tags from the parent's old loadout.
+            DefaultTags = Recipe->InnateTags;
         }
+        Team = Unit->GetGenericTeamId().GetId() == Teams::TeamEnemy ? EUnitEditorTeam::Enemy : EUnitEditorTeam::Defender;
+        SkeletalMesh = nullptr;
     }
 }
 
@@ -305,7 +306,15 @@ void UUnitEditorModel::ApplyCharacterSettings(ATowerDefenseAICharacter* Unit) co
     GetPropertyValue<float>(Unit, TEXT("AttackRange")) = AttackRange;
     GetPropertyValue<int32>(Unit, TEXT("AttackRadiusInCells")) = AttackRadiusInCells;
     GetPropertyValue<TArray<FDefaultAbilityDescription>>(Unit->GetAbilitySystemComponent(), TEXT("DefaultAbilities")) = DefaultAbilities;
-    GetPropertyValue<FGameplayTagContainer>(Unit->GetAbilitySystemComponent(), TEXT("DefaultTags")) = DefaultTags;
+    FGameplayTagContainer Tags = DefaultTags;
+    for (const UUnitEquipmentDefinition* Item : Equipment.GetItems())
+    {
+        if (Item)
+        {
+            Tags.AppendTags(Item->GrantedTags);
+        }
+    }
+    GetPropertyValue<FGameplayTagContainer>(Unit->GetAbilitySystemComponent(), TEXT("DefaultTags")) = Tags;
     if (FBoolProperty* Stationary = FindFProperty<FBoolProperty>(Unit->GetClass(), TEXT("bOccupiesStationaryGridCells")))
     {
         Stationary->SetPropertyValue_InContainer(Unit, Team == EUnitEditorTeam::Defender);
@@ -331,6 +340,8 @@ void UUnitEditorModel::ApplyAttributeTable(UAbilitySystemComponent* AbilitySyste
         AbilitySystem->DefaultStartingData[Index].Attributes = UAICharacterAttributeSet::StaticClass();
     }
     AbilitySystem->DefaultStartingData[Index].DefaultStartingTable = Table;
+    AbilitySystem->DefaultStartingData[Index].Attributes = UAICharacterAttributeSet::StaticClass();
+    Table->EmptyTable();
     for (const FUnitEditorAttribute& Attribute : Attributes)
     {
         FAttributeMetaData Row;

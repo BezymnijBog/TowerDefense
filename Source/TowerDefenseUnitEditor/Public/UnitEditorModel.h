@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "AttributeSet.h"
 #include "GameplayTagContainer.h"
+#include "Equipment/UnitEquipmentDefinition.h"
 #include "Interfaces/AttackerInterface.h"
 #include "Utils/AbilityDescription.h"
 #include "UnitEditorModel.generated.h"
@@ -17,6 +18,7 @@ class AAIController;
 class ATowerDefenseAICharacter;
 class AProjectile;
 class UAbilitySystemComponent;
+class UUnitAttributeDefinition;
 
 UENUM()
 enum class EUnitEditorTeam : uint8
@@ -59,8 +61,11 @@ public:
     UUnitEditorModel();
     bool LoadUnit(UBlueprint* Blueprint, FText& OutError);
     bool Validate(FText& OutError) const;
-    bool ApplyTo(UBlueprint* Blueprint, UDataTable* Table, FText& OutError);
-    static bool MakeAssetPaths(const FString& Name, EUnitEditorTeam UnitTeam, FString& OutBlueprintPath, FString& OutTablePath, FText& OutError);
+    bool ApplyTo(UBlueprint* Blueprint, UDataTable* Table, USkeletalMesh* Mesh, FText& OutError);
+    bool Save(FText& OutError);
+    bool GetAssetPaths(FString& BlueprintPath, FString& TablePath, FString& MeshPath, FText& OutError) const;
+    bool RefreshAttributes(FText& OutError);
+    void UseParentDefaults();
     void ResetAttributes();
 
     UPROPERTY(EditAnywhere, Category = "01 Source", meta = (DisplayName = "Unit / template Blueprint"))
@@ -72,57 +77,78 @@ public:
     UPROPERTY(VisibleAnywhere, Category = "02 Creation")
     TObjectPtr<UBlueprint> CreationTemplate;
 
-    UPROPERTY(VisibleAnywhere,
-              Category = "01 Source",
-              meta = (ToolTip = "Read from the loaded unit's AbilitySystemComponent. Saving updates this table, including when other units share it."))
+    UPROPERTY(VisibleAnywhere, Category = "01 Source", meta = (ToolTip = "Generated attribute table owned by this unit."))
     TObjectPtr<UDataTable> AttributeTable;
 
-    UPROPERTY(EditAnywhere, Category = "02 Creation", meta = (ToolTip = "Name without BP_ / DT_ prefixes. Used only when creating a new unit."))
+    UPROPERTY(EditAnywhere,
+              Category = "02 Creation",
+              meta = (ContentDir, ToolTip = "Folder for the three new output assets. Opened units update their existing asset paths."))
+    FDirectoryPath OutputFolder;
+
+    UPROPERTY(EditAnywhere, Category = "02 Creation", meta = (ToolTip = "Name without BP_, DT_ or SK_ prefixes. Used only when creating a new unit."))
     FString UnitName = TEXT("NewUnit");
 
     UPROPERTY(EditAnywhere,
               Category = "02 Creation",
-              meta = (AllowAbstract = "false", ToolTip = "Used by New blank. For ranged units choose AIShootingCharacter or a suitable Blueprint parent."))
+              meta = (AllowAbstract = "false",
+                      DisplayName = "Base Class",
+                      EditCondition = "LoadedUnit == nullptr",
+                      ToolTip = "Fighter base class or a configured Blueprint class. Its animation, controller, combat settings and abilities are inherited."))
     TSubclassOf<ATowerDefenseAICharacter> CreationParentClass;
 
-    UPROPERTY(EditAnywhere, Category = "03 Unit")
+    UPROPERTY(EditAnywhere, Category = "03 Equipment", meta = (ShowOnlyInnerProperties))
+    FUnitEquipmentLoadout Equipment;
+
+    UPROPERTY(EditAnywhere, Category = "04 Attribute sets")
+    TObjectPtr<UUnitAttributeDefinition> StrengthAttributes;
+
+    UPROPERTY(EditAnywhere, Category = "04 Attribute sets")
+    TObjectPtr<UUnitAttributeDefinition> DexterityAttributes;
+
+    UPROPERTY(EditAnywhere, Category = "04 Attribute sets")
+    TObjectPtr<UUnitAttributeDefinition> HealthAttributes;
+
+    UPROPERTY(EditAnywhere, Category = "04 Attribute sets", meta = (ToolTip = "Optional. No reward contribution when empty."))
+    TObjectPtr<UUnitAttributeDefinition> RewardAttributes;
+
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings")
     EUnitEditorTeam Team = EUnitEditorTeam::Defender;
 
-    UPROPERTY(EditAnywhere, Category = "03 Unit")
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings")
     EUnitAttackPattern AttackPattern = EUnitAttackPattern::Adjacent;
 
-    UPROPERTY(EditAnywhere, Category = "03 Unit", meta = (ClampMin = "0", Units = "cm", DisplayName = "Attack range (cm)"))
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (ClampMin = "0", Units = "cm", DisplayName = "Attack range (cm)"))
     float AttackRange = 0.f;
 
-    UPROPERTY(EditAnywhere, Category = "03 Unit", meta = (ClampMin = "1", ClampMax = "20", DisplayName = "Attack radius (cells)"))
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (ClampMin = "1", ClampMax = "20", DisplayName = "Attack radius (cells)"))
     int32 AttackRadiusInCells = 1;
 
-    UPROPERTY(EditAnywhere, Category = "03 Unit", meta = (AllowAbstract = "false"))
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (AllowAbstract = "false"))
     TSubclassOf<AAIController> ControllerClass;
 
-    UPROPERTY(EditAnywhere,
-              Category = "04 Visuals",
-              meta = (ToolTip = "Meshes built with equipment definitions carry their equipment bonuses and tags into the game."))
+    UPROPERTY(VisibleAnywhere, Category = "01 Source")
     TObjectPtr<USkeletalMesh> SkeletalMesh;
 
-    UPROPERTY(EditAnywhere, Category = "04 Visuals", meta = (AllowAbstract = "false"))
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (AllowAbstract = "false"))
     TSubclassOf<UAnimInstance> AnimationClass;
 
-    UPROPERTY(EditAnywhere, Category = "04 Visuals")
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings")
     FTransform MeshTransform;
 
-    UPROPERTY(EditAnywhere,
-              EditFixedSize,
-              Category = "05 Attributes",
+    UPROPERTY(VisibleAnywhere,
+              Category = "05 Computed attributes",
               meta = (TitleProperty = "Name",
                       EditFixedOrder,
-                      ToolTip = "Base unit attributes, before equipment bonuses. Do not include armor or weapon bonuses here."))
+                      ToolTip = "Generated values: attribute sets plus equipment. Repeated attributes are added together."))
     TArray<FUnitEditorAttribute> Attributes;
 
-    UPROPERTY(EditAnywhere, Category = "06 Abilities", meta = (TitleProperty = "Ability"))
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "07 Abilities", meta = (TitleProperty = "Ability"))
     TArray<FDefaultAbilityDescription> DefaultAbilities;
 
-    UPROPERTY(EditAnywhere, Category = "06 Abilities", meta = (ToolTip = "Innate tags. Equipment tags are granted separately by the equipped items."))
+    UPROPERTY(EditAnywhere,
+              AdvancedDisplay,
+              Category = "07 Abilities",
+              meta = (ToolTip = "Innate tags. All equipment tags are added automatically when saving."))
     FGameplayTagContainer DefaultTags;
 
     UPROPERTY(EditAnywhere, Category = "07 Shooting", meta = (EditCondition = "AttackPattern == EUnitAttackPattern::Ranged"))
@@ -136,9 +162,14 @@ public:
 
 private:
     void ReadCharacterSettings(ATowerDefenseAICharacter* Unit);
-    void ReadAttributeTable(const UDataTable* Table);
+    bool ReadRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint, FText& OutError);
+    bool ValidateInputs(FText& OutError) const;
+    bool ComposeAttributes(TArray<FUnitEditorAttribute>& OutAttributes, FText& OutError) const;
+    USkeletalMesh* BuildMesh(FText& OutError) const;
+    void WriteMeshRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint) const;
     bool AreAbilitiesValid(FText& OutError) const;
     bool AreAttributesValid(FText& OutError) const;
     void ApplyCharacterSettings(ATowerDefenseAICharacter* Unit) const;
     void ApplyAttributeTable(UAbilitySystemComponent* AbilitySystem, UDataTable* Table) const;
+    bool CreateAssets(USkeletalMesh* PreparedMesh, const FString& BlueprintPath, const FString& TablePath, const FString& MeshPath, FText& OutError);
 };
