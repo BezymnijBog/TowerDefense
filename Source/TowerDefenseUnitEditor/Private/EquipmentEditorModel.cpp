@@ -2,12 +2,8 @@
 
 #include "EquipmentEditorModel.h"
 
-#include "AssetRegistry/AssetRegistryModule.h"
-#include "Editor.h"
-#include "Engine/Engine.h"
-#include "FileHelpers.h"
+#include "DataAssetEditorUtils.h"
 #include "Misc/PackageName.h"
-#include "ScopedTransaction.h"
 #include "UObject/Package.h"
 
 #define LOCTEXT_NAMESPACE "EquipmentEditor"
@@ -26,7 +22,7 @@ bool UEquipmentEditorModel::Load(UUnitEquipmentDefinition* Asset, FText& OutStat
 {
     if (!IsValid(Asset))
     {
-        OutStatus = LOCTEXT("ChooseSource", "Выберите ассет экипировки в поле Source Asset.");
+        OutStatus = LOCTEXT("ChooseSource", "Select an equipment asset in Source Asset.");
         return false;
     }
     Draft = DuplicateObject<UUnitEquipmentDefinition>(Asset, this);
@@ -37,21 +33,13 @@ bool UEquipmentEditorModel::Load(UUnitEquipmentDefinition* Asset, FText& OutStat
     AssetName = Asset->GetName();
     OutputFolder.Path = FPackageName::GetLongPackagePath(Asset->GetOutermost()->GetName());
     bPendingNewSave = false;
-    OutStatus = LOCTEXT("Loaded", "Ассет загружен. Сохраните изменения или задайте другое имя для новой копии.");
+    OutStatus = LOCTEXT("Loaded", "Asset loaded. Save changes or choose a different name to save a copy.");
     return true;
 }
 
 bool UEquipmentEditorModel::GetNewAssetPath(FString& OutPath, FText& OutStatus) const
 {
-    OutPath = OutputFolder.Path / AssetName;
-    if (AssetName.IsEmpty() || AssetName.Contains(TEXT("/")) || AssetName.Contains(TEXT("."))
-        || !(OutputFolder.Path == TEXT("/Game") || OutputFolder.Path.StartsWith(TEXT("/Game/")))
-        || !FPackageName::IsValidLongPackageName(OutPath, false, &OutStatus))
-    {
-        OutStatus = LOCTEXT("InvalidPath", "Укажите корректное имя ассета без расширения и папку внутри /Game.");
-        return false;
-    }
-    return true;
+    return DataAssetEditor::MakeAssetPath(AssetName, OutputFolder.Path, OutPath, OutStatus);
 }
 
 UUnitEquipmentDefinition* UEquipmentEditorModel::GetSaveTarget(bool bCreateNew, FText& OutStatus)
@@ -60,7 +48,7 @@ UUnitEquipmentDefinition* UEquipmentEditorModel::GetSaveTarget(bool bCreateNew, 
     {
         if (!IsValid(LoadedAsset))
         {
-            OutStatus = LOCTEXT("NoLoadedAsset", "Сначала загрузите существующий ассет.");
+            OutStatus = LOCTEXT("NoLoadedAsset", "Load an existing asset first.");
         }
         return LoadedAsset;
     }
@@ -73,54 +61,28 @@ UUnitEquipmentDefinition* UEquipmentEditorModel::GetSaveTarget(bool bCreateNew, 
     {
         return LoadedAsset;
     }
-    if (FPackageName::DoesPackageExist(Path) || FindPackage(nullptr, *Path))
+    UUnitEquipmentDefinition* Asset = Cast<UUnitEquipmentDefinition>(DataAssetEditor::CreateAssetCopy(Draft, Path, OutStatus));
+    if (Asset)
     {
-        OutStatus = LOCTEXT("AlreadyExists", "По указанному пути уже есть ассет. Выберите другое имя или загрузите его для редактирования.");
-        return nullptr;
+        LoadedAsset = Asset;
+        SourceAsset = Asset;
+        bPendingNewSave = true;
     }
-    UUnitEquipmentDefinition* Asset = DuplicateObject<UUnitEquipmentDefinition>(Draft, CreatePackage(*Path), *AssetName);
-    Asset->ClearFlags(RF_Transient);
-    Asset->SetFlags(RF_Public | RF_Standalone | RF_Transactional);
-    FAssetRegistryModule::AssetCreated(Asset);
-    LoadedAsset = Asset;
-    SourceAsset = Asset;
-    bPendingNewSave = true;
     return Asset;
 }
 
 bool UEquipmentEditorModel::Save(bool bCreateNew, FText& OutStatus)
 {
-    if (!GEditor || GEditor->PlayWorld)
-    {
-        OutStatus = LOCTEXT("StopPIE", "Остановите Play / Simulate перед сохранением ассетов.");
-        return false;
-    }
-    if (!Draft || !Draft->Validate(Draft->Slot, OutStatus))
+    if (!DataAssetEditor::CanSave(OutStatus) || !Draft || !Draft->Validate(Draft->Slot, OutStatus))
     {
         return false;
     }
-    const FScopedTransaction Transaction(LOCTEXT("EditEquipment", "Изменить экипировку юнита"));
     UUnitEquipmentDefinition* Asset = GetSaveTarget(bCreateNew, OutStatus);
-    if (!Asset)
+    if (!Asset || !DataAssetEditor::SaveDraft(Draft, Asset, OutStatus))
     {
-        return false;
-    }
-    Asset->Modify();
-    Asset->PreEditChange(nullptr);
-    UEngine::FCopyPropertiesForUnrelatedObjectsParams CopyParams;
-    // Copy default values too, so clearing a bonus, tag or socket updates existing assets.
-    CopyParams.bDoDelta = false;
-    UEngine::CopyPropertiesForUnrelatedObjects(Draft, Asset, CopyParams);
-    Asset->PostEditChange();
-    std::ignore = Asset->MarkPackageDirty();
-    const TArray<UPackage*> Packages{ Asset->GetOutermost() };
-    if (FEditorFileUtils::PromptForCheckoutAndSave(Packages, false, false) != FEditorFileUtils::PR_Success)
-    {
-        OutStatus = LOCTEXT("SaveFailed", "Изменения применены в памяти, но сохранение отменено или завершилось ошибкой. Повторите сохранение.");
         return false;
     }
     bPendingNewSave = false;
-    OutStatus = FText::Format(LOCTEXT("Saved", "Сохранён ассет: {0}"), FText::FromString(Asset->GetPathName()));
     return true;
 }
 

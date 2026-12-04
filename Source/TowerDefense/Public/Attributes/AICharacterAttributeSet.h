@@ -17,10 +17,11 @@ public:
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, Dexterity);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, Health);
 
-    ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, Damage);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, HitPoints);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, ExtraHitPoints);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, DeathThresholds);
+
+    ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, Damage);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, HeadArmor);
     ATTRIBUTE_ACCESSORS_BASIC(UAICharacterAttributeSet, BodyArmor);
 
@@ -33,47 +34,48 @@ public:
 protected:
     // Main attributes
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData Strength = 10.f;
+    FGameplayAttributeData Strength;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData Dexterity = 10.f;
+    FGameplayAttributeData Dexterity;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData Health = 10.f;
+    FGameplayAttributeData Health;
 
     // Secondary attributes
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData Damage = 0.f;
+    FGameplayAttributeData HitPoints;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData HitPoints = 10.f;
-
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData ExtraHitPoints = 0.f;
+    FGameplayAttributeData ExtraHitPoints;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes", meta = (ClampMin = "1", ClampMax = "5"))
-    FGameplayAttributeData DeathThresholds = 5.f;
+    FGameplayAttributeData DeathThresholds;
+
+    // Equipment
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
+    FGameplayAttributeData Damage;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData HeadArmor = 2.f;
+    FGameplayAttributeData HeadArmor;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData BodyArmor = 0.f;
+    FGameplayAttributeData BodyArmor;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
     FGameplayAttributeData Cooldown = 2.f;
 
     // Skills
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData AttackRelative = -4.f;
+    FGameplayAttributeData AttackRelative;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData BlockRelative = -4.f;
+    FGameplayAttributeData BlockRelative;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData DefenseBonus = 0.f;
+    FGameplayAttributeData DefenseBonus;
 
     // Reward after unit's death
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attributes")
-    FGameplayAttributeData Reward = 0.f;
+    FGameplayAttributeData Reward;
 };

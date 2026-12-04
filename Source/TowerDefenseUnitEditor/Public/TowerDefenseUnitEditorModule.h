@@ -14,5 +14,6 @@ public:
 private:
     TSharedRef<SDockTab> SpawnTab(const FSpawnTabArgs& Args);
     TSharedRef<SDockTab> SpawnEquipmentTab(const FSpawnTabArgs& Args);
+    TSharedRef<SDockTab> SpawnAttributeTab(const FSpawnTabArgs& Args);
     void RegisterMenus();
 };

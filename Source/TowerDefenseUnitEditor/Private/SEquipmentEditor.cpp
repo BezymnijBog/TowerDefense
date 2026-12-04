@@ -28,8 +28,8 @@ void SEquipmentEditor::Construct(const FArguments&)
     UEquipmentEditorModel* NewModel = NewObject<UEquipmentEditorModel>();
     NewModel->InitializeNew();
     SetModel(NewModel);
-    Status =
-        LOCTEXT("Instructions", "Заполните предмет, имя и папку, затем сохраните новый ассет. Для редактирования выберите Source Asset и нажмите «Загрузить».");
+    Status = LOCTEXT("Instructions",
+                     "Fill in the item, asset name and folder, then save a new asset. To edit an existing asset, select Source Asset and click Load.");
     ChildSlot[SNew(SBorder).Padding(
         10)[SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[MakeToolbar()]
             + SVerticalBox::Slot().FillHeight(
@@ -40,29 +40,28 @@ void SEquipmentEditor::Construct(const FArguments&)
 TSharedRef<SWidget> SEquipmentEditor::MakeToolbar()
 {
     return SNew(SHorizontalBox)
-        + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton).Text(LOCTEXT("New", "Новый")).OnClicked(this, &SEquipmentEditor::NewItem)]
-        + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton).Text(LOCTEXT("Load", "Загрузить")).OnClicked(this, &SEquipmentEditor::LoadItem)]
+        + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton).Text(LOCTEXT("New", "New")).OnClicked(this, &SEquipmentEditor::NewItem)]
+        + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton).Text(LOCTEXT("Load", "Load")).OnClicked(this, &SEquipmentEditor::LoadItem)]
         + SHorizontalBox::Slot().AutoWidth().Padding(
             3)[SNew(SButton)
-                   .Text(LOCTEXT("SaveNew", "Сохранить новый ассет"))
-                   .ToolTipText(LOCTEXT("SaveNewHint", "Создать ассет по указанным Asset Name и Output Folder. Для копии выберите свободное имя."))
+                   .Text(LOCTEXT("SaveNew", "Save New Asset"))
+                   .ToolTipText(LOCTEXT("SaveNewHint", "Create an asset using Asset Name and Output Folder. Choose an unused name to save a copy."))
                    .OnClicked(this, &SEquipmentEditor::SaveItem, true)]
         + SHorizontalBox::Slot().AutoWidth().Padding(
             3)[SNew(SButton)
-                   .Text(LOCTEXT("SaveChanges", "Сохранить изменения"))
-                   .ToolTipText(LOCTEXT("SaveChangesHint", "Обновить Loaded Asset. Поля имени и папки используются только для создания нового ассета."))
+                   .Text(LOCTEXT("SaveChanges", "Save Changes"))
+                   .ToolTipText(LOCTEXT("SaveChangesHint", "Update Loaded Asset. The name and folder are used only when creating a new asset."))
                    .IsEnabled_Lambda([this] { return Model->GetLoadedAsset() != nullptr; })
                    .OnClicked(this, &SEquipmentEditor::SaveItem, false)]
         + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton)
-                                                            .Text(LOCTEXT("Browse", "Показать ассет"))
+                                                            .Text(LOCTEXT("Browse", "Browse Asset"))
                                                             .IsEnabled_Lambda([this] { return Model->GetLoadedAsset() != nullptr; })
                                                             .OnClicked(this, &SEquipmentEditor::BrowseAsset)];
 }
 
 bool SEquipmentEditor::CanClose() const
 {
-    return !bFormChanged
-        || FMessageDialog::Open(EAppMsgType::YesNo, LOCTEXT("Discard", "Отбросить несохранённые изменения формы экипировки?")) == EAppReturnType::Yes;
+    return !bFormChanged || FMessageDialog::Open(EAppMsgType::YesNo, LOCTEXT("Discard", "Discard unsaved equipment form changes?")) == EAppReturnType::Yes;
 }
 
 void SEquipmentEditor::SetModel(UEquipmentEditorModel* NewModel)
@@ -78,7 +77,7 @@ void SEquipmentEditor::OnChanged(const FPropertyChangedEvent& Event)
     if (Event.GetPropertyName() != GET_MEMBER_NAME_CHECKED(UEquipmentEditorModel, SourceAsset))
     {
         bFormChanged = true;
-        Status = LOCTEXT("Modified", "В форме есть несохранённые изменения.");
+        Status = LOCTEXT("Modified", "Unsaved form changes.");
     }
 }
 
@@ -89,7 +88,7 @@ FReply SEquipmentEditor::NewItem()
         UEquipmentEditorModel* NewModel = NewObject<UEquipmentEditorModel>();
         NewModel->InitializeNew();
         SetModel(NewModel);
-        Status = LOCTEXT("NewItem", "Новый предмет. Выберите слот и меш, настройте бонусы и теги.");
+        Status = LOCTEXT("NewItem", "New item. Select a slot and mesh, then configure bonuses and tags.");
     }
     return FReply::Handled();
 }
