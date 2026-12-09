@@ -26,6 +26,9 @@ public:
     TObjectPtr<UUnitAttributeDefinition> Health;
 
     UPROPERTY()
+    TObjectPtr<UUnitAttributeDefinition> DeathThresholds;
+
+    UPROPERTY()
     TObjectPtr<UUnitAttributeDefinition> Reward;
 
     UPROPERTY()

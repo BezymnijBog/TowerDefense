@@ -37,9 +37,9 @@ bool UUnitEditorModel::GetAssetPaths(FString& BlueprintPath, FString& TablePath,
         OutError = FText::FromString(TEXT("Enter a unit name without BP_, DT_ or SK_ prefixes."));
         return false;
     }
-    return DataAssetEditor::MakeAssetPath(TEXT("BP_") + UnitName, OutputFolder.Path, BlueprintPath, OutError)
-        && DataAssetEditor::MakeAssetPath(TEXT("DT_") + UnitName, OutputFolder.Path, TablePath, OutError)
-        && DataAssetEditor::MakeAssetPath(TEXT("SK_") + UnitName, OutputFolder.Path, MeshPath, OutError);
+    return DataAssetEditor::MakeAssetPath(TEXT("BP_") + UnitName, BlueprintOutputFolder.Path, BlueprintPath, OutError)
+        && DataAssetEditor::MakeAssetPath(TEXT("DT_") + UnitName, AttributeTableOutputFolder.Path, TablePath, OutError)
+        && DataAssetEditor::MakeAssetPath(TEXT("SK_") + UnitName, SkeletalMeshOutputFolder.Path, MeshPath, OutError);
 }
 
 bool UUnitEditorModel::Save(FText& OutError)

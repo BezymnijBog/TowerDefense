@@ -55,7 +55,8 @@ bool UUnitEditorModel::ValidateInputs(FText& OutError) const
     {
         return false;
     }
-    for (const UUnitAttributeDefinition* Set : { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), RewardAttributes.Get() })
+    for (const UUnitAttributeDefinition* Set :
+         { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), DeathThresholdAttributes.Get(), RewardAttributes.Get() })
     {
         if (Set && !Set->Validate(OutError))
         {
@@ -73,7 +74,8 @@ bool UUnitEditorModel::ComposeAttributes(TArray<FUnitEditorAttribute>& OutAttrib
         return false;
     }
     TMap<FName, double> Totals;
-    for (const UUnitAttributeDefinition* Set : { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), RewardAttributes.Get() })
+    for (const UUnitAttributeDefinition* Set :
+         { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), DeathThresholdAttributes.Get(), RewardAttributes.Get() })
     {
         if (Set)
         {
@@ -138,6 +140,7 @@ void UUnitEditorModel::WriteMeshRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprin
     Recipe->Strength = StrengthAttributes;
     Recipe->Dexterity = DexterityAttributes;
     Recipe->Health = HealthAttributes;
+    Recipe->DeathThresholds = DeathThresholdAttributes;
     Recipe->Reward = RewardAttributes;
     Recipe->InnateTags = DefaultTags;
     Recipe->UnitName = UnitName;

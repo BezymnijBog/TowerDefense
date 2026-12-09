@@ -62,7 +62,9 @@ UUnitEditorModel::UUnitEditorModel()
 {
     CreationParentClass = ADefenderCharacter::StaticClass();
     MeshTransform = FTransform(FRotator(0., -90., 0.), FVector(0., 0., -90.));
-    OutputFolder.Path = TEXT("/Game/TowerDefense/Core/Units");
+    BlueprintOutputFolder.Path = TEXT("/Game/TowerDefense/Core/Units");
+    AttributeTableOutputFolder.Path = TEXT("/Game/TowerDefense/Core/Units");
+    SkeletalMeshOutputFolder.Path = TEXT("/Game/TowerDefense/Core/Units");
     ResetAttributes();
 }
 
@@ -126,6 +128,9 @@ bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
     CreationParentClass = Blueprint->ParentClass;
     Team = TeamId == Teams::TeamPlayer ? EUnitEditorTeam::Defender : EUnitEditorTeam::Enemy;
     ReadCharacterSettings(Unit);
+    BlueprintOutputFolder.Path = FPackageName::GetLongPackagePath(Blueprint->GetOutermost()->GetName());
+    AttributeTableOutputFolder.Path = Table ? FPackageName::GetLongPackagePath(Table->GetOutermost()->GetName()) : BlueprintOutputFolder.Path;
+    SkeletalMeshOutputFolder.Path = FPackageName::GetLongPackagePath(SkeletalMesh->GetOutermost()->GetName());
     const UUnitCharacterRecipe* Recipe = Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass()));
     DefaultTags = Recipe->InnateTags;
     return RefreshAttributes(OutError);
@@ -145,9 +150,9 @@ bool UUnitEditorModel::ReadRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint, FT
     StrengthAttributes = Recipe->Strength;
     DexterityAttributes = Recipe->Dexterity;
     HealthAttributes = Recipe->Health;
+    DeathThresholdAttributes = Recipe->DeathThresholds;
     RewardAttributes = Recipe->Reward;
     UnitName = Recipe->UnitName;
-    OutputFolder.Path = FPackageName::GetLongPackagePath(Blueprint->GetOutermost()->GetName());
     return true;
 }
 

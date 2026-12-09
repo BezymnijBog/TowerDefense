@@ -82,8 +82,24 @@ public:
 
     UPROPERTY(EditAnywhere,
               Category = "02 Creation",
-              meta = (ContentDir, ToolTip = "Folder for the three new output assets. Opened units update their existing asset paths."))
-    FDirectoryPath OutputFolder;
+              meta = (ContentDir,
+                      EditCondition = "LoadedUnit == nullptr",
+                      ToolTip = "Folder for the new Blueprint. Use New from template to create a copy in different folders."))
+    FDirectoryPath BlueprintOutputFolder;
+
+    UPROPERTY(EditAnywhere,
+              Category = "02 Creation",
+              meta = (ContentDir,
+                      EditCondition = "LoadedUnit == nullptr",
+                      ToolTip = "Folder for the new attribute table, independent of the Blueprint and skeletal mesh."))
+    FDirectoryPath AttributeTableOutputFolder;
+
+    UPROPERTY(EditAnywhere,
+              Category = "02 Creation",
+              meta = (ContentDir,
+                      EditCondition = "LoadedUnit == nullptr",
+                      ToolTip = "Folder for the new skeletal mesh, independent of the Blueprint and attribute table."))
+    FDirectoryPath SkeletalMeshOutputFolder;
 
     UPROPERTY(EditAnywhere, Category = "02 Creation", meta = (ToolTip = "Name without BP_, DT_ or SK_ prefixes. Used only when creating a new unit."))
     FString UnitName = TEXT("NewUnit");
@@ -107,6 +123,13 @@ public:
 
     UPROPERTY(EditAnywhere, Category = "04 Attribute sets")
     TObjectPtr<UUnitAttributeDefinition> HealthAttributes;
+
+    UPROPERTY(
+        EditAnywhere,
+        Category = "04 Attribute sets",
+        meta = (DisplayName = "Death Thresholds Attributes",
+                ToolTip = "Attribute set containing DeathThresholds. Added to the other input sets. Can be empty if another set already provides the value."))
+    TObjectPtr<UUnitAttributeDefinition> DeathThresholdAttributes;
 
     UPROPERTY(EditAnywhere, Category = "04 Attribute sets", meta = (ToolTip = "Optional. No reward contribution when empty."))
     TObjectPtr<UUnitAttributeDefinition> RewardAttributes;

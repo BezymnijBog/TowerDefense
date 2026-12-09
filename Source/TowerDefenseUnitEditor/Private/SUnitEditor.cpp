@@ -44,7 +44,7 @@ void SUnitEditor::Construct(const FArguments&)
                   [SNew(STextBlock)
                        .AutoWrapText(true)
                        .Text(FText::FromString(TEXT(
-                           "Choose a base class, head, body and Strength / Dexterity / Health sets. Hands, quiver and Reward are optional. Save generates a Blueprint, attribute table and skeletal mesh. Advanced settings inherit from the base class.")))]
+                           "Choose a base class, head, body and Strength / Dexterity / Health sets. Death Thresholds can use a separate set. Hands, quiver and Reward are optional. Save generates a Blueprint, attribute table and skeletal mesh. Advanced settings inherit from the base class.")))]
             + SVerticalBox::Slot().FillHeight(1.f)[Details.ToSharedRef()]
             + SVerticalBox::Slot().AutoHeight().Padding(3, 8)[SNew(STextBlock).AutoWrapText(true).Text_Lambda([this] { return GetDestinationText(); })]
             + SVerticalBox::Slot().AutoHeight().Padding(3)[SNew(STextBlock).AutoWrapText(true).Text_Lambda([this] { return Status; })]]];
@@ -98,10 +98,12 @@ FReply SUnitEditor::NewBlank()
     {
         UUnitEditorModel* NewModel = NewObject<UUnitEditorModel>();
         NewModel->CreationParentClass = Model->CreationParentClass;
-        NewModel->OutputFolder = Model->OutputFolder;
+        NewModel->BlueprintOutputFolder = Model->BlueprintOutputFolder;
+        NewModel->AttributeTableOutputFolder = Model->AttributeTableOutputFolder;
+        NewModel->SkeletalMeshOutputFolder = Model->SkeletalMeshOutputFolder;
         NewModel->UseParentDefaults();
         SetModel(NewModel);
-        Status = FText::FromString(TEXT("New unit. Select the input assets and choose an output name and folder."));
+        Status = FText::FromString(TEXT("New unit. Select the input assets, enter a unit name and choose the three output folders independently."));
     }
     return FReply::Handled();
 }
@@ -127,6 +129,12 @@ FReply SUnitEditor::NewFromTemplate()
     if (bHasRecipe)
     {
         Candidate->DefaultTags = InnateTags;
+    }
+    else
+    {
+        Candidate->BlueprintOutputFolder = Model->BlueprintOutputFolder;
+        Candidate->AttributeTableOutputFolder = Model->AttributeTableOutputFolder;
+        Candidate->SkeletalMeshOutputFolder = Model->SkeletalMeshOutputFolder;
     }
     Candidate->LoadedUnit = nullptr;
     Candidate->AttributeTable = nullptr;
