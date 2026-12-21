@@ -5,6 +5,19 @@
 #include "Actors/WayActor.h"
 #include "Components/SplineComponent.h"
 
+const USplineComponent* UWayComponent::GetSpline() const
+{
+    return WayActor.IsValid() ? WayActor->GetWay() : nullptr;
+}
+
+FVector UWayComponent::GetPositionAtDistance(float Distance) const
+{
+    const USplineComponent* Spline = GetSpline();
+    return Spline ? Spline->GetLocationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World)
+            + Spline->GetRotationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World).RotateVector(SpawnOffset) :
+                    GetOwner()->GetActorLocation();
+}
+
 FVector UWayComponent::GetNextTargetPoint() const
 {
     if (!WayActor.IsValid())

@@ -137,13 +137,23 @@ public:
     UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings")
     EUnitEditorTeam Team = EUnitEditorTeam::Defender;
 
-    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings")
+    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (EditCondition = "Team == EUnitEditorTeam::Defender", EditConditionHides))
     EUnitAttackPattern AttackPattern = EUnitAttackPattern::Adjacent;
 
-    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (ClampMin = "0", Units = "cm", DisplayName = "Attack range (cm)"))
+    UPROPERTY(EditAnywhere,
+              AdvancedDisplay,
+              Category = "06 Unit settings",
+              meta = (ClampMin = "0", Units = "cm", DisplayName = "Attack range (cm)", EditCondition = "Team == EUnitEditorTeam::Defender", EditConditionHides))
     float AttackRange = 0.f;
 
-    UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (ClampMin = "1", ClampMax = "20", DisplayName = "Attack radius (cells)"))
+    UPROPERTY(EditAnywhere,
+              AdvancedDisplay,
+              Category = "06 Unit settings",
+              meta = (ClampMin = "1",
+                      ClampMax = "20",
+                      DisplayName = "Attack radius (cells)",
+                      EditCondition = "Team == EUnitEditorTeam::Defender",
+                      EditConditionHides))
     int32 AttackRadiusInCells = 1;
 
     UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "06 Unit settings", meta = (AllowAbstract = "false"))

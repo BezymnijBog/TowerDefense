@@ -2,7 +2,7 @@
 
 #include "Actors/WayActor.h"
 
-#include "AI/TowerDefenseAICharacter.h"
+#include "AI/EnemyCharacter.h"
 #include "Algo/RandomShuffle.h"
 #include "Components/SplineComponent.h"
 #include "Components/UnitSpawnComponent.h"
@@ -119,13 +119,18 @@ void AWayActor::SetupWave()
 void AWayActor::OnUnitStartedSpawn(ATowerDefenseAICharacter* SpawnedUnit, UUnitSpawnComponent* SpawnedComponent)
 {
     PendingSpawns = FMath::Max(0, PendingSpawns - 1);
-    if (IsValid(SpawnedUnit))
+    if (AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(SpawnedUnit))
     {
         SpawnedUnits.Emplace(SpawnedUnit);
         SpawnedUnit->DeathDelegate.AddUObject(this, &ThisClass::OnSpawnedUnitDead, SpawnedUnit);
-        SpawnedUnit->GetWayComponent()->SetWayActor(this);
-        SpawnedUnit->GetWayComponent()->SetSpawnOffset(StartRotation.UnrotateVector(SpawnedComponent->GetRelativeLocation()));
+        Enemy->GetWayComponent()->SetWayActor(this);
+        Enemy->GetWayComponent()->SetSpawnOffset(StartRotation.UnrotateVector(SpawnedComponent->GetRelativeLocation()));
         SpawnedUnit->FinishSpawning(SpawnedComponent->GetComponentTransform());
+    }
+    else if (IsValid(SpawnedUnit))
+    {
+        UE_LOG(LogTemp, Error, TEXT("Wave unit %s must derive from EnemyCharacter."), *GetNameSafe(SpawnedUnit));
+        SpawnedUnit->Destroy();
     }
 
     if (!WaveDefinition.SpawnGroup.IsEmpty())

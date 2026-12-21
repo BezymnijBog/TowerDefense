@@ -97,11 +97,6 @@ FDeathDelegate& ABaseBuilding::GetDeathDelegate()
     return DeathDelegate;
 }
 
-const TArray<FIntVector2>& ABaseBuilding::GetAdjacentCells() const
-{
-    return AdjacentCells;
-}
-
 const TArray<FIntVector2>& ABaseBuilding::GetOccupiedCells() const
 {
     return OccupiedCells;
@@ -135,7 +130,6 @@ void ABaseBuilding::BeginPlay()
     Mesh->SetStaticMesh(Construction->GetStartingMesh());
 
     OccupiedCells = UWorldGridFunctionLibrary::GetOccupiedCells(this, GetComponentsBoundingBox());
-    AdjacentCells = UWorldGridFunctionLibrary::GetAdjacentCells(this, GetComponentsBoundingBox());
 
     if (UWorldGridSubsystem* Grid = Utils::GetWorldSubsystem<UWorldGridSubsystem>(this); IsValid(Grid))
     {

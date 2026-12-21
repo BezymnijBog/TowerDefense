@@ -19,6 +19,5 @@ class TOWERDEFENSE_API ICellPlacedInterface : public IInterface
 
 public:
     virtual const TArray<FIntVector2>& GetOccupiedCells() const = 0;
-    virtual const TArray<FIntVector2>& GetAdjacentCells() const = 0;
     virtual FIntVector2 GetSize() const = 0;
 };

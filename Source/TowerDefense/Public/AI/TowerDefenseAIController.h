@@ -11,10 +11,6 @@
 
 class ATowerDefenseAICharacter;
 class UAISense;
-class UEnvQuery;
-
-struct FEnvQueryResult;
-
 USTRUCT()
 struct FBlackboardKeys
 {

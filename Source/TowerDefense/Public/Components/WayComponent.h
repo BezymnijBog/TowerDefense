@@ -7,6 +7,7 @@
 #include "WayComponent.generated.h"
 
 class AWayActor;
+class USplineComponent;
 
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class TOWERDEFENSE_API UWayComponent : public UActorComponent
@@ -16,6 +17,8 @@ class TOWERDEFENSE_API UWayComponent : public UActorComponent
 public:
     FVector GetNextTargetPoint() const;
     FVector GetClosestPoint() const;
+    const USplineComponent* GetSpline() const;
+    FVector GetPositionAtDistance(float Distance) const;
 
     void SetSpawnOffset(const FVector& Offset);
     void SetWayActor(AWayActor* InActor);

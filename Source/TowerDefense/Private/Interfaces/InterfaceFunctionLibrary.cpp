@@ -174,17 +174,6 @@ const TArray<FIntVector2>& UInterfaceFunctionLibrary::GetOccupiedCells(const AAc
     return EmptyArray;
 }
 
-const TArray<FIntVector2>& UInterfaceFunctionLibrary::GetAdjacentCells(const AActor* Actor)
-{
-    if (const ICellPlacedInterface* AsInterface = Cast<ICellPlacedInterface>(Actor); AsInterface)
-    {
-        return AsInterface->GetAdjacentCells();
-    }
-
-    static const TArray<FIntVector2> EmptyArray;
-    return EmptyArray;
-}
-
 FIntVector2 UInterfaceFunctionLibrary::GetSize(const AActor* Actor)
 {
     if (const ICellPlacedInterface* AsInterface = Cast<ICellPlacedInterface>(Actor); AsInterface)

@@ -3,7 +3,6 @@
 #include "AI/TowerDefenseAIController.h"
 
 #include "AbilitySystemBlueprintLibrary.h"
-#include "AI/TowerDefenseAICharacter.h"
 #include "Algo/RemoveIf.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
@@ -43,10 +42,16 @@ void ATowerDefenseAIController::OnDeath()
 {
     GetWorldTimerManager().ClearTimer(PositionRefreshTimer);
     RemoveCurrentAttackTarget();
-    BrainComponent->StopLogic(TEXT("Is dead"));
-    Blackboard->SetValueAsFloat(BlackboardKeys.AttackRange, 0.f);
-    Blackboard->SetValueAsObject(BlackboardKeys.AttackTarget, nullptr);
-    Blackboard->SetValueAsVector(BlackboardKeys.DestinationPoint, FVector::ZeroVector);
+    if (BrainComponent)
+    {
+        BrainComponent->StopLogic(TEXT("Is dead"));
+    }
+    if (Blackboard)
+    {
+        Blackboard->SetValueAsFloat(BlackboardKeys.AttackRange, 0.f);
+        Blackboard->SetValueAsObject(BlackboardKeys.AttackTarget, nullptr);
+        Blackboard->SetValueAsVector(BlackboardKeys.DestinationPoint, FVector::ZeroVector);
+    }
     StopMovement();
     UnPossess();
     Destroy();
@@ -97,9 +102,7 @@ AActor* ATowerDefenseAIController::GetClosestSensedActor() const
         return VisibleActors[0];
     }
 
-    const ATowerDefenseAICharacter* CombatCharacter = Cast<ATowerDefenseAICharacter>(ControlledPawn);
-    VisibleActors.SetNum(
-        Algo::RemoveIf(VisibleActors, [CombatCharacter](const AActor* Actor) { return !IsValid(CombatCharacter) || !CombatCharacter->CanAttack(Actor); }));
+    VisibleActors.SetNum(Algo::RemoveIf(VisibleActors, [this](const AActor* Actor) { return !CanAttack(Actor); }));
     const FVector PawnLocation = ControlledPawn->GetActorLocation();
     if (IsBeingBeaten())
     {

@@ -16,10 +16,6 @@ struct TOWERDEFENSE_API FGridCellInfo
     FGridCellInfo() = default;
     FGridCellInfo(const FIntVector2& GridCoordinate, const FVector& WorldCoordinate);
 
-    bool IsAvailable() const;
-    bool TryReserveCell(AActor* Reserving);
-    void FreeCell();
-
     UPROPERTY(EditAnywhere)
     FIntVector2 GridCoordinate = FIntVector2::ZeroValue;
 
@@ -28,12 +24,6 @@ struct TOWERDEFENSE_API FGridCellInfo
 
     UPROPERTY(EditAnywhere)
     TWeakObjectPtr<AActor> Occupant = nullptr;
-
-    UPROPERTY(EditAnywhere)
-    TWeakObjectPtr<AActor> ReservedBy = nullptr;
-
-    UPROPERTY(EditAnywhere)
-    TSet<TWeakObjectPtr<AActor>> PossibleTargets;
 };
 
 UCLASS()
@@ -51,9 +41,6 @@ public:
     const FVector& ClosestGridCellLocation(const FVector& Location) const;
 
     const FGridCellInfo* GetCellInfo(const FIntVector2& CellCoordinate) const;
-
-    bool TryReserveCell(const FGridCellInfo* CellInfo, AActor* ReserveBy);
-    void FreeCell(const FGridCellInfo* CellInfo);
 
 private:
     void CacheSettingsFromWorld(const UWorld& InWorld);

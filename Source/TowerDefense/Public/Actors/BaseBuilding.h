@@ -42,7 +42,6 @@ public:
     virtual void OnDeath() override;
     virtual FDeathDelegate& GetDeathDelegate() override;
 
-    virtual const TArray<FIntVector2>& GetAdjacentCells() const override;
     virtual const TArray<FIntVector2>& GetOccupiedCells() const override;
     virtual FIntVector2 GetSize() const override;
 
@@ -103,9 +102,6 @@ protected:
 
     UPROPERTY(VisibleInstanceOnly, Category = "BaseBuilding")
     TArray<FIntVector2> OccupiedCells;
-
-    UPROPERTY(VisibleInstanceOnly, Category = "BaseBuilding")
-    TArray<FIntVector2> AdjacentCells;
 
     UPROPERTY(EditDefaultsOnly, Category = "BaseBuilding")
     FIntVector2 CellsSize = { 1, 1 };

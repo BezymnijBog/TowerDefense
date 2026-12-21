@@ -5,6 +5,7 @@
 #include "Actors/Projectile.h"
 #include "AI/AIShootingCharacter.h"
 #include "AI/DefenderCharacter.h"
+#include "AI/EnemyCharacter.h"
 #include "AIController.h"
 #include "Animation/AnimBlueprintGeneratedClass.h"
 #include "Animation/AnimInstance.h"
@@ -164,6 +165,12 @@ bool UUnitEditorModel::Validate(FText& OutError) const
         OutError = FText::FromString(TEXT("Choose a non-abstract character parent or load a unit template."));
         return false;
     }
+    if ((Team == EUnitEditorTeam::Enemy && !UnitClass->IsChildOf(AEnemyCharacter::StaticClass()))
+        || (Team == EUnitEditorTeam::Defender && !UnitClass->IsChildOf(ADefenderCharacter::StaticClass())))
+    {
+        OutError = FText::FromString(TEXT("Enemies require an EnemyCharacter parent; defenders require a DefenderCharacter parent."));
+        return false;
+    }
     if (!ValidateInputs(OutError))
     {
         return false;
@@ -180,12 +187,12 @@ bool UUnitEditorModel::Validate(FText& OutError) const
         OutError = FText::FromString(TEXT("The animation Blueprint and mesh must use compatible skeletons."));
         return false;
     }
-    if (!FMath::IsFinite(AttackRange) || AttackRange < 0.f || AttackRadiusInCells < 1 || AttackRadiusInCells > 20)
+    if (Team == EUnitEditorTeam::Defender && (!FMath::IsFinite(AttackRange) || AttackRange < 0.f || AttackRadiusInCells < 1 || AttackRadiusInCells > 20))
     {
         OutError = FText::FromString(TEXT("Attack range must be non-negative; cell radius must be between 1 and 20."));
         return false;
     }
-    if (AttackPattern == EUnitAttackPattern::Ranged
+    if (Team == EUnitEditorTeam::Defender && AttackPattern == EUnitAttackPattern::Ranged
         && (!UnitClass->IsChildOf(AAIShootingCharacter::StaticClass()) || !ProjectileClass || SpawnSocketName.IsNone() || TargetBlackboardKey.IsNone()))
     {
         OutError = FText::FromString(TEXT("Ranged units require an AIShootingCharacter parent, projectile class, spawn socket and target Blackboard key."));
@@ -253,9 +260,10 @@ bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, USkelet
 
 void UUnitEditorModel::ReadCharacterSettings(ATowerDefenseAICharacter* Unit)
 {
-    AttackPattern = GetPropertyValue<EUnitAttackPattern>(Unit, TEXT("AttackPattern"));
-    AttackRange = GetPropertyValue<float>(Unit, TEXT("AttackRange"));
-    AttackRadiusInCells = GetPropertyValue<int32>(Unit, TEXT("AttackRadiusInCells"));
+    const ADefenderCharacter* Defender = Cast<ADefenderCharacter>(Unit);
+    AttackPattern = Defender ? Defender->GetAttackPattern() : EUnitAttackPattern::Adjacent;
+    AttackRange = Defender ? Defender->GetAttackRange() : 0.f;
+    AttackRadiusInCells = Defender ? Defender->GetAttackRadiusInCells() : 1;
     ControllerClass = Unit->AIControllerClass;
     DefaultAbilities = GetPropertyValue<TArray<FDefaultAbilityDescription>>(Unit->GetAbilitySystemComponent(), TEXT("DefaultAbilities"));
     DefaultTags = GetPropertyValue<FGameplayTagContainer>(Unit->GetAbilitySystemComponent(), TEXT("DefaultTags"));
@@ -307,9 +315,12 @@ void UUnitEditorModel::ApplyCharacterSettings(ATowerDefenseAICharacter* Unit) co
     Unit->SetGenericTeamId(Team == EUnitEditorTeam::Defender ? Teams::TeamPlayer : Teams::TeamEnemy);
     Unit->AIControllerClass = ControllerClass;
     Unit->AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
-    GetPropertyValue<EUnitAttackPattern>(Unit, TEXT("AttackPattern")) = AttackPattern;
-    GetPropertyValue<float>(Unit, TEXT("AttackRange")) = AttackRange;
-    GetPropertyValue<int32>(Unit, TEXT("AttackRadiusInCells")) = AttackRadiusInCells;
+    if (Unit->IsA<ADefenderCharacter>())
+    {
+        GetPropertyValue<EUnitAttackPattern>(Unit, TEXT("AttackPattern")) = AttackPattern;
+        GetPropertyValue<float>(Unit, TEXT("AttackRange")) = AttackRange;
+        GetPropertyValue<int32>(Unit, TEXT("AttackRadiusInCells")) = AttackRadiusInCells;
+    }
     GetPropertyValue<TArray<FDefaultAbilityDescription>>(Unit->GetAbilitySystemComponent(), TEXT("DefaultAbilities")) = DefaultAbilities;
     FGameplayTagContainer Tags = DefaultTags;
     for (const UUnitEquipmentDefinition* Item : Equipment.GetItems())
