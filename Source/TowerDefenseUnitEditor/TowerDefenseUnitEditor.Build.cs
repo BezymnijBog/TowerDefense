@@ -26,6 +26,7 @@ public class TowerDefenseUnitEditor : ModuleRules
             "AssetRegistry",
             "AssetTools",
             "Kismet",
+            "PCG",
             "InputCore",
             "TowerDefenseMeshEditor"
         });
