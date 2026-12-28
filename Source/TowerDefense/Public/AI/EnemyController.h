@@ -13,7 +13,5 @@ public:
     AEnemyController();
 
 protected:
-    virtual void OnPossess(APawn* InPawn) override;
-    virtual void SelectNextTarget() override {}
-    virtual void ActorsPerceptionUpdated(const TArray<AActor*>& UpdatedActors) override {}
+    virtual void InitializePawnBehavior(APawn* InPawn) override;
 };

@@ -114,18 +114,26 @@ AActor* ATowerDefenseAIController::GetClosestSensedActor() const
         *Algo::MinElementBy(VisibleActors, [&PawnLocation](const AActor* Actor) { return (Actor->GetActorLocation() - PawnLocation).SquaredLength(); });
 }
 
-void ATowerDefenseAIController::OnPossess(APawn* InPawn)
+void ATowerDefenseAIController::InitializePawnBehavior(APawn* InPawn)
 {
-    Super::OnPossess(InPawn);
-    if (IsValid(InPawn) && IsValid(BehaviorTree))
+    if (IsValid(BehaviorTree))
     {
-        SetGenericTeamId(FGenericTeamId::GetTeamIdentifier(InPawn));
         RunBehaviorTree(BehaviorTree);
         UBlackboardComponent* const BlackboardComponent = GetBlackboardComponent();
         BlackboardComponent->SetValueAsFloat(BlackboardKeys.AttackRange, UInterfaceFunctionLibrary::GetAttackRange(InPawn));
         PerceptionComponent->RequestStimuliListenerUpdate();
         SelectNextTarget();
         GetWorldTimerManager().SetTimer(PositionRefreshTimer, this, &ThisClass::SelectNextTarget, PositionRefreshInterval, true);
+    }
+}
+
+void ATowerDefenseAIController::OnPossess(APawn* InPawn)
+{
+    Super::OnPossess(InPawn);
+    if (IsValid(InPawn))
+    {
+        SetGenericTeamId(FGenericTeamId::GetTeamIdentifier(InPawn));
+        InitializePawnBehavior(InPawn);
     }
 }
 

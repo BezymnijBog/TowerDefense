@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
-#include "DetourCrowdAIController.h"
+#include "AIController.h"
 #include "Interfaces/AttackerInterface.h"
 #include "Interfaces/DeathInterface.h"
 #include "TowerDefenseAIController.generated.h"
@@ -27,11 +27,7 @@ struct FBlackboardKeys
 };
 
 UCLASS()
-class TOWERDEFENSE_API ATowerDefenseAIController :
-    public ADetourCrowdAIController,
-    public IAbilitySystemInterface,
-    public IDeathInterface,
-    public IAttackerInterface
+class TOWERDEFENSE_API ATowerDefenseAIController : public AAIController, public IAbilitySystemInterface, public IDeathInterface, public IAttackerInterface
 {
     GENERATED_BODY()
 
@@ -56,6 +52,7 @@ public:
     bool CanAttackCurrentTarget() const;
 
 protected:
+    virtual void InitializePawnBehavior(APawn* InPawn);
     virtual void OnPossess(APawn* InPawn) override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void SelectNextTarget();

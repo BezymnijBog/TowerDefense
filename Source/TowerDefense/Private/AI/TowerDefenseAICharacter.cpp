@@ -29,6 +29,7 @@ ATowerDefenseAICharacter::ATowerDefenseAICharacter(const FObjectInitializer& Obj
 void ATowerDefenseAICharacter::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
+    GetCharacterMovement()->SetAvoidanceEnabled(false);
     // Apply after Blueprint component defaults, including additional visual components.
     TInlineComponentArray<UPrimitiveComponent*> Components(this);
     for (UPrimitiveComponent* Component : Components)
