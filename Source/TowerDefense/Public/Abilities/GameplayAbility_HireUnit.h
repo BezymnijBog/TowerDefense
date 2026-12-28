@@ -5,9 +5,9 @@
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
 #include "InputActionValue.h"
+#include "Interfaces/UnitPlacementSurface.h"
 #include "GameplayAbility_HireUnit.generated.h"
 
-class ATowerDefenseAICharacter;
 class AUnitPreview;
 class UAbilityTask_TraceCursor;
 class UAbilityTask_WaitGameplayEvent;
@@ -63,19 +63,28 @@ protected:
     TObjectPtr<UMaterialInterface> ForbidSpawnMaterial;
 
 private:
+    enum class EPlacementSource : uint8
+    {
+        None,
+        Legacy,
+        Grid
+    };
+
     UFUNCTION()
     void UpdateHireUnit(FGameplayEventData Payload);
     void OnHireConfirmed();
     void OnHireCancelled();
     void RotatePreviewMesh(const FInputActionValue& RotationValue);
-    void OnPositionChanged(const FHitResult& HitResult);
+    bool UpdatePlacement(const FHitResult& Hit);
     void ActivateInputContext(const APlayerController* Controller);
     void DeactivateInputContext(const APlayerController* Controller) const;
-    void UpdatePreviewMaterial();
+    bool UpdatePreviewMaterial();
+    FRotator GetPlacementRotation() const;
+    AActor* SpawnSelectedActor();
     bool HasEnoughResources() const;
 
     UPROPERTY()
-    TSubclassOf<ATowerDefenseAICharacter> HireClass;
+    TSubclassOf<AActor> HireClass;
 
     UPROPERTY()
     TObjectPtr<AUnitPreview> PreviewActor;
@@ -87,6 +96,11 @@ private:
     TObjectPtr<UAbilityTask_WaitGameplayEvent> WaitUpdateTask;
 
     FVector MeshRelativeLocation = FVector::ZeroVector;
+    FUnitSpawnSite SpawnSite;
+    EUnitSpawnType SpawnType = EUnitSpawnType::Roadside;
+    double RotationOffset = 0.;
+    double OriginHeight = 0.;
     float HireCost = 0;
-    bool bCanSpawn = true;
+    EPlacementSource PlacementSource = EPlacementSource::None;
+    bool bAllowLegacyPlacement = false;
 };

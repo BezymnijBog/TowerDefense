@@ -35,7 +35,12 @@ public:
     virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 
     void RegisterActor(AActor* Actor);
+
+    UFUNCTION()
     void UnRegisterActor(AActor* Actor);
+
+    bool AreCellsFree(TConstArrayView<FIntVector2> Cells) const;
+    bool TryOccupyCells(AActor* Actor, TConstArrayView<FIntVector2> Cells);
 
     FIntVector2 ClosestGridCell(const FVector& Location) const;
     const FVector& ClosestGridCellLocation(const FVector& Location) const;
@@ -48,4 +53,5 @@ private:
 
     TWeakObjectPtr<const ATowerDefenseWorldSettings> WorldSettings;
     TMap<FIntVector2, FGridCellInfo> WorldGrid;
+    TMap<TWeakObjectPtr<AActor>, TArray<FIntVector2>> OccupiedCellsByActor;
 };

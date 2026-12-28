@@ -16,7 +16,7 @@ class TOWERDEFENSE_API UWayComponent : public UActorComponent
 
 public:
     const USplineComponent* GetSpline() const;
-    FVector GetPositionAtDistance(float Distance) const;
+    FVector GetPositionAtDistance(const USplineComponent& Spline, float Distance) const;
 
     void SetSpawnOffset(const FVector& Offset);
     void SetWayActor(AWayActor* InActor);

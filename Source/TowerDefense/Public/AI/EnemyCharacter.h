@@ -33,7 +33,6 @@ protected:
 
 private:
     void InitializeRoute();
-    void OnRouteFinished();
     void DespawnAtGoal();
 
     bool bReachedGoal = false;

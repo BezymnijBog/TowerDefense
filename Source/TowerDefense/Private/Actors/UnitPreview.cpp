@@ -3,16 +3,23 @@
 #include "Actors/UnitPreview.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Utils/BaseUtils.h"
 
 // Sets default values
 AUnitPreview::AUnitPreview()
 {
     CapsuleCollision = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Capsule"));
     SetRootComponent(CapsuleCollision);
+    CapsuleCollision->SetCollisionResponseToChannel(Collision::UnitPlacement, ECR_Ignore);
 
     Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
     Mesh->SetupAttachment(CapsuleCollision);
     Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+
+    StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StaticMesh"));
+    StaticMesh->SetupAttachment(CapsuleCollision);
+    StaticMesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 }
 
 bool AUnitPreview::HasCollisionIntersections() const
@@ -23,6 +30,32 @@ bool AUnitPreview::HasCollisionIntersections() const
 USkeletalMeshComponent* AUnitPreview::GetMesh() const
 {
     return Mesh;
+}
+
+void AUnitPreview::SetPreviewMesh(const AActor& Source)
+{
+    Mesh->SetSkeletalMesh(nullptr);
+    StaticMesh->SetStaticMesh(nullptr);
+    const USkeletalMeshComponent* SkeletalSource = Source.FindComponentByClass<USkeletalMeshComponent>();
+    if (SkeletalSource && SkeletalSource->GetSkeletalMeshAsset())
+    {
+        Mesh->SetSkeletalMesh(SkeletalSource->GetSkeletalMeshAsset());
+        Mesh->SetRelativeTransform(SkeletalSource->GetRelativeTransform());
+    }
+    else if (const UStaticMeshComponent* StaticSource = Source.FindComponentByClass<UStaticMeshComponent>())
+    {
+        StaticMesh->SetStaticMesh(StaticSource->GetStaticMesh());
+        StaticMesh->SetRelativeTransform(StaticSource == Source.GetRootComponent() ? FTransform::Identity : StaticSource->GetRelativeTransform());
+    }
+}
+
+void AUnitPreview::SetPreviewMaterial(UMaterialInterface* Material)
+{
+    UMeshComponent* ActiveMesh = Mesh->GetSkeletalMeshAsset() ? static_cast<UMeshComponent*>(Mesh.Get()) : StaticMesh.Get();
+    for (int32 Index = 0; Index < ActiveMesh->GetNumMaterials(); ++Index)
+    {
+        ActiveMesh->SetMaterial(Index, Material);
+    }
 }
 
 // Called when the game starts or when spawned

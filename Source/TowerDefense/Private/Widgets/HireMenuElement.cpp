@@ -8,6 +8,7 @@
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Data/UnitPlacementDefinition.h"
 
 bool UHireMenuElement::GetHireInfo(FHireInfo& OutInfo)
 {
@@ -28,6 +29,7 @@ void UHireMenuElement::InitializeElement(const FHireWidgetRow* TableRow)
     }
 
     Info.Class = TableRow->Class;
+    Info.Placement = TableRow->Placement;
     Info.Cost = TableRow->Cost;
     UnitImage->SetBrushResourceObject(TableRow->Image);
     CostText->SetText(FText::AsNumber(Info.Cost));
@@ -41,7 +43,7 @@ void UHireMenuElement::OnButtonPressed()
     FGameplayEventData Payload;
     Payload.Target = OwnerController;
     Payload.Instigator = OwnerController;
-    Payload.OptionalObject = Info.Class.Get();
+    Payload.OptionalObject = Info.Placement ? static_cast<UObject*>(Info.Placement.Get()) : Info.Class.Get();
     Payload.EventMagnitude = Info.Cost;
     UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(OwnerController, Mode_Placement_Start, MoveTemp(Payload));
 }

@@ -15,6 +15,7 @@
 class ATowerDefenseAICharacter;
 class UAbilityTask;
 class UGameplayAbility;
+class UUnitPlacementDefinition;
 
 namespace Teams
 {
@@ -31,6 +32,7 @@ bool CanAttackEachOther(const AActor* Left, const AActor* Right);
 
 namespace Collision
 {
+inline constexpr ECollisionChannel UnitPlacement = ECC_GameTraceChannel1;
 inline constexpr ECollisionChannel UnitHitTarget = ECC_GameTraceChannel2;
 const FName NoCollisionProfile = TEXT("NoCollision");
 } // namespace Collision
@@ -45,6 +47,9 @@ struct FHireInfo
 
     UPROPERTY(EditAnywhere)
     TSubclassOf<ATowerDefenseAICharacter> Class;
+
+    UPROPERTY(EditAnywhere)
+    TObjectPtr<UUnitPlacementDefinition> Placement;
 };
 
 USTRUCT()
@@ -66,6 +71,9 @@ struct FHireWidgetRow : public FTableRowBase
 
     UPROPERTY(EditAnywhere)
     FVector2f ImageSize;
+
+    UPROPERTY(EditAnywhere)
+    TObjectPtr<UUnitPlacementDefinition> Placement;
 };
 
 namespace AbilitySystem

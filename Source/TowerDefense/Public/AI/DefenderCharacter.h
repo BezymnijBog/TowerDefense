@@ -26,6 +26,7 @@ public:
 
     virtual const TArray<FIntVector2>& GetOccupiedCells() const override;
     virtual FIntVector2 GetSize() const override;
+    void SetPlacementCells(const TArray<FIntVector2>& Cells) { OccupiedCells = Cells; }
 
 protected:
     virtual void BeginPlay() override;

@@ -45,7 +45,7 @@ void AEnemyCharacter::InitializeRoute()
         Movement->SetComponentTickEnabled(false);
         return;
     }
-    Movement->OnRouteFinished.BindUObject(this, &ThisClass::OnRouteFinished);
+    Movement->OnRouteFinished.BindWeakLambda(this, [this] { ReachMainBuilding(MainBuilding.Get()); });
     const USplineComponent* Spline = WayComponent->GetSpline();
     const FVector End = Spline->GetLocationAtDistanceAlongSpline(Spline->GetSplineLength(), ESplineCoordinateSpace::World);
     double Closest = TNumericLimits<double>::Max();
@@ -57,14 +57,6 @@ void AEnemyCharacter::InitializeRoute()
             MainBuilding = *It;
             Closest = Distance;
         }
-    }
-}
-
-void AEnemyCharacter::OnRouteFinished()
-{
-    if (const AMainBuilding* Building = MainBuilding.Get(); IsValid(Building))
-    {
-        ReachMainBuilding(Building);
     }
 }
 

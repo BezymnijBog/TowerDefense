@@ -60,7 +60,7 @@ void UUnitMovementComponent::PhysCustom(float DeltaTime, int32 Iterations)
     const float RouteLength = Spline->GetSplineLength();
     RouteDistance = FMath::Min(RouteDistance + FMath::Max(MaxWalkSpeed, 0.f) * DeltaTime, RouteLength);
     const FVector PreviousLocation = UpdatedComponent->GetComponentLocation();
-    const FVector Delta = Route->GetPositionAtDistance(RouteDistance) - PreviousLocation;
+    const FVector Delta = Route->GetPositionAtDistance(*Spline, RouteDistance) - PreviousLocation;
     const double Yaw =
         Delta.SizeSquared2D() > UE_KINDA_SMALL_NUMBER ? FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)) : UpdatedComponent->GetComponentRotation().Yaw;
     MoveUpdatedComponent(Delta, FRotator(0.f, Yaw, 0.f), false);

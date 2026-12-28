@@ -7,6 +7,7 @@
 #include "UnitPreview.generated.h"
 
 class UCapsuleComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class TOWERDEFENSE_API AUnitPreview : public AActor
@@ -19,6 +20,8 @@ public:
     bool HasCollisionIntersections() const;
 
     USkeletalMeshComponent* GetMesh() const;
+    void SetPreviewMesh(const AActor& Source);
+    void SetPreviewMaterial(UMaterialInterface* Material);
 
 protected:
     virtual void BeginPlay() override;
@@ -28,6 +31,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, Category = Components)
     TObjectPtr<USkeletalMeshComponent> Mesh;
+
+    UPROPERTY(VisibleAnywhere, Category = Components)
+    TObjectPtr<UStaticMeshComponent> StaticMesh;
 
     UPROPERTY(VisibleAnywhere, Category = Components)
     TSet<AActor*> OverlappedActors;

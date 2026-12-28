@@ -138,7 +138,10 @@ void ADefenderCharacter::BeginPlay()
     {
         return;
     }
-    OccupiedCells = UWorldGridFunctionLibrary::GetOccupiedCells(this, GetCapsuleComponent()->Bounds.GetBox());
+    if (OccupiedCells.IsEmpty())
+    {
+        OccupiedCells = UWorldGridFunctionLibrary::GetOccupiedCells(this, GetCapsuleComponent()->Bounds.GetBox());
+    }
     if (UWorldGridSubsystem* Grid = Utils::GetWorldSubsystem<UWorldGridSubsystem>(this); IsValid(Grid))
     {
         Grid->RegisterActor(this);

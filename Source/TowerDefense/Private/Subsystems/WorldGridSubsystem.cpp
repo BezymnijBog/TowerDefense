@@ -2,7 +2,8 @@
 
 #include "Subsystems/WorldGridSubsystem.h"
 
-#include "Interfaces/CellPlacedInterface.h"
+#include "Algo/AllOf.h"
+#include "Interfaces/DeathInterface.h"
 #include "Interfaces/InterfaceFunctionLibrary.h"
 #include "Settings/TowerDefenseWorldSettings.h"
 
@@ -19,29 +20,57 @@ void UWorldGridSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UWorldGridSubsystem::RegisterActor(AActor* Actor)
 {
-    if (!Actor->Implements<UCellPlacedInterface>())
+    if (IsValid(Actor) && !OccupiedCellsByActor.Contains(Actor))
     {
-        return;
+        TryOccupyCells(Actor, UInterfaceFunctionLibrary::GetOccupiedCells(Actor));
+    }
+}
+
+bool UWorldGridSubsystem::AreCellsFree(TConstArrayView<FIntVector2> Cells) const
+{
+    return !Cells.IsEmpty()
+        && Algo::AllOf(Cells,
+                       [this](const FIntVector2& Coordinate)
+                       {
+                           const FGridCellInfo* Cell = WorldGrid.Find(Coordinate);
+                           return Cell && !Cell->Occupant.IsValid();
+                       });
+}
+
+bool UWorldGridSubsystem::TryOccupyCells(AActor* Actor, TConstArrayView<FIntVector2> Cells)
+{
+    if (!IsValid(Actor) || OccupiedCellsByActor.Contains(Actor) || !AreCellsFree(Cells))
+    {
+        return false;
     }
 
-    for (const TArray<FIntVector2> OccupiedCells = UInterfaceFunctionLibrary::GetOccupiedCells(Actor); const FIntVector2& OccupiedCell : OccupiedCells)
+    for (const FIntVector2& Coordinate : Cells)
     {
-        FGridCellInfo& Cell = WorldGrid.FindChecked(OccupiedCell);
-        check(!Cell.Occupant.IsValid());
-        Cell.Occupant = Actor;
+        WorldGrid.FindChecked(Coordinate).Occupant = Actor;
     }
+    OccupiedCellsByActor.Emplace(Actor, TArray<FIntVector2>(Cells));
+    Actor->OnDestroyed.AddUniqueDynamic(this, &ThisClass::UnRegisterActor);
+    if (IDeathInterface* Death = Cast<IDeathInterface>(Actor))
+    {
+        Death->GetDeathDelegate().AddUObject(this, &ThisClass::UnRegisterActor, Actor);
+    }
+    return true;
 }
 
 void UWorldGridSubsystem::UnRegisterActor(AActor* Actor)
 {
-    if (!Actor->Implements<UCellPlacedInterface>())
+    const TWeakObjectPtr<AActor> Occupant(Actor);
+    TArray<FIntVector2> Cells;
+    if (OccupiedCellsByActor.RemoveAndCopyValue(Occupant, Cells))
     {
-        return;
-    }
-
-    for (const FIntVector2& OccupiedCell : UInterfaceFunctionLibrary::GetOccupiedCells(Actor))
-    {
-        WorldGrid.FindChecked(OccupiedCell).Occupant = nullptr;
+        for (const FIntVector2& Coordinate : Cells)
+        {
+            FGridCellInfo& Cell = WorldGrid.FindChecked(Coordinate);
+            if (Cell.Occupant.HasSameIndexAndSerialNumber(Occupant))
+            {
+                Cell.Occupant.Reset();
+            }
+        }
     }
 }
 
