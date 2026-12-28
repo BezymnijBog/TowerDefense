@@ -2,24 +2,24 @@
 
 #include "AI/EnemyCharacter.h"
 
-#include "AI/EnemyController.h"
 #include "Abilities/TowerDefenceTags.h"
 #include "Actors/MainBuilding.h"
 #include "Attributes/BuildingAttributeSet.h"
 #include "Components/SplineComponent.h"
 #include "Components/UnitAbilitySystemComponent.h"
+#include "Components/UnitMovementComponent.h"
 #include "Components/WayComponent.h"
 #include "EngineUtils.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "Interfaces/InterfaceFunctionLibrary.h"
 #include "Utils/BaseUtils.h"
 
-AEnemyCharacter::AEnemyCharacter(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
+AEnemyCharacter::AEnemyCharacter(const FObjectInitializer& ObjectInitializer) :
+    Super(ObjectInitializer.SetDefaultSubobjectClass<UUnitMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
+    PrimaryActorTick.bCanEverTick = false;
     WayComponent = CreateDefaultSubobject<UWayComponent>(TEXT("WayComponent"));
     TeamId = Teams::TeamEnemy;
-    AIControllerClass = AEnemyController::StaticClass();
-    AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+    AIControllerClass = nullptr;
+    AutoPossessAI = EAutoPossessAI::Disabled;
 }
 
 UWayComponent* AEnemyCharacter::GetWayComponent() const
@@ -33,22 +33,20 @@ void AEnemyCharacter::BeginPlay()
     const FGameplayTagContainer AttackTags(Action_Attack_Make);
     AbilitySystemComponent->BlockAbilitiesWithTags(AttackTags);
     AbilitySystemComponent->CancelAbilities(&AttackTags);
-    GetCharacterMovement()->DisableMovement();
-    GetCharacterMovement()->SetComponentTickEnabled(false);
     InitializeRoute();
 }
 
 void AEnemyCharacter::InitializeRoute()
 {
-    const USplineComponent* Spline = WayComponent->GetSpline();
-    if (!Spline || Spline->GetNumberOfSplinePoints() < 2)
+    UUnitMovementComponent* Movement = CastChecked<UUnitMovementComponent>(GetCharacterMovement());
+    if (!Movement->StartFollowingRoute(*WayComponent))
     {
         UE_LOG(LogTemp, Error, TEXT("Enemy %s needs a route with at least two spline points."), *GetName());
-        SetActorTickEnabled(false);
+        Movement->SetComponentTickEnabled(false);
         return;
     }
-    RouteDistance = Spline->GetDistanceAlongSplineAtLocation(GetActorLocation(), ESplineCoordinateSpace::World);
-    SetActorTickEnabled(true);
+    Movement->OnRouteFinished.BindUObject(this, &ThisClass::OnRouteFinished);
+    const USplineComponent* Spline = WayComponent->GetSpline();
     const FVector End = Spline->GetLocationAtDistanceAlongSpline(Spline->GetSplineLength(), ESplineCoordinateSpace::World);
     double Closest = TNumericLimits<double>::Max();
     for (TActorIterator<AMainBuilding> It(GetWorld()); It; ++It)
@@ -62,26 +60,11 @@ void AEnemyCharacter::InitializeRoute()
     }
 }
 
-void AEnemyCharacter::Tick(float DeltaSeconds)
+void AEnemyCharacter::OnRouteFinished()
 {
-    Super::Tick(DeltaSeconds);
-    if (IsDead() || bReachedGoal || DeltaSeconds <= 0.f)
+    if (const AMainBuilding* Building = MainBuilding.Get(); IsValid(Building))
     {
-        return;
-    }
-    const USplineComponent* Spline = WayComponent->GetSpline();
-    if (!Spline)
-    {
-        return;
-    }
-    RouteDistance = FMath::Min(RouteDistance + GetCharacterMovement()->MaxWalkSpeed * DeltaSeconds, Spline->GetSplineLength());
-    const FVector Position = WayComponent->GetPositionAtDistance(RouteDistance);
-    GetCharacterMovement()->Velocity = (Position - GetActorLocation()) / DeltaSeconds;
-    SetActorRotation(Spline->GetRotationAtDistanceAlongSpline(RouteDistance, ESplineCoordinateSpace::World));
-    SetActorLocation(Position, false);
-    if (!bReachedGoal && RouteDistance >= Spline->GetSplineLength() && MainBuilding.IsValid())
-    {
-        ReachMainBuilding(MainBuilding.Get());
+        ReachMainBuilding(Building);
     }
 }
 
@@ -109,16 +92,16 @@ void AEnemyCharacter::DespawnAtGoal()
         return;
     }
     bIsDead = true;
-    SetActorTickEnabled(false);
+    GetCharacterMovement()->DisableMovement();
+    GetCharacterMovement()->SetComponentTickEnabled(false);
     AbilitySystemComponent->CancelAllAbilities();
     SetActorEnableCollision(false);
-    UInterfaceFunctionLibrary::CallOnDeath(GetController());
     DeathDelegate.Broadcast();
     Destroy();
 }
 
 void AEnemyCharacter::OnDeath()
 {
-    SetActorTickEnabled(false);
+    GetCharacterMovement()->SetComponentTickEnabled(false);
     Super::OnDeath();
 }

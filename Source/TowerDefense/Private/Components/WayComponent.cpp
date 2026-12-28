@@ -13,35 +13,20 @@ const USplineComponent* UWayComponent::GetSpline() const
 FVector UWayComponent::GetPositionAtDistance(float Distance) const
 {
     const USplineComponent* Spline = GetSpline();
-    return Spline ? Spline->GetLocationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World)
-            + Spline->GetRotationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World).RotateVector(SpawnOffset) :
-                    GetOwner()->GetActorLocation();
-}
-
-FVector UWayComponent::GetNextTargetPoint() const
-{
-    if (!WayActor.IsValid())
+    if (!Spline)
     {
-        return FVector::ZeroVector;
+        return GetOwner()->GetActorLocation();
     }
 
-    const USplineComponent* const Way = WayActor->GetWay();
-    const float NextPointInputKey = FMath::RoundHalfToEven(Way->FindInputKeyClosestToWorldLocation(GetOwner()->GetActorLocation())) + 1.f;
-    const FVector Offset = Way->GetRotationAtSplineInputKey(NextPointInputKey, ESplineCoordinateSpace::Local).RotateVector(SpawnOffset);
-    const FVector Result = Way->GetLocationAtSplineInputKey(NextPointInputKey, ESplineCoordinateSpace::World) + Offset;
-    return Result;
-}
-
-FVector UWayComponent::GetClosestPoint() const
-{
-    if (!WayActor.IsValid())
+    const FVector Position = Spline->GetLocationAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World);
+    if (FMath::IsNearlyZero(SpawnOffset.X) && FMath::IsNearlyZero(SpawnOffset.Y))
     {
-        return FVector::ZeroVector;
+        return Position + FVector(0., 0., SpawnOffset.Z);
     }
-    const USplineComponent* const Way = WayActor->GetWay();
-    const FVector OwnerLocation = GetOwner()->GetActorLocation();
-    const FVector Offset = Way->FindRotationClosestToWorldLocation(OwnerLocation, ESplineCoordinateSpace::Local).RotateVector(SpawnOffset);
-    return Way->FindLocationClosestToWorldLocation(OwnerLocation, ESplineCoordinateSpace::World) + Offset;
+
+    const FVector Direction = Spline->GetDirectionAtDistanceAlongSpline(Distance, ESplineCoordinateSpace::World);
+    const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X));
+    return Position + FRotator(0., Yaw, 0.).RotateVector(SpawnOffset);
 }
 
 void UWayComponent::SetSpawnOffset(const FVector& Offset)

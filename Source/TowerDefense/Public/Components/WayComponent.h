@@ -15,8 +15,6 @@ class TOWERDEFENSE_API UWayComponent : public UActorComponent
     GENERATED_BODY()
 
 public:
-    FVector GetNextTargetPoint() const;
-    FVector GetClosestPoint() const;
     const USplineComponent* GetSpline() const;
     FVector GetPositionAtDistance(float Distance) const;
 

@@ -52,7 +52,6 @@ public:
     bool CanAttackCurrentTarget() const;
 
 protected:
-    virtual void InitializePawnBehavior(APawn* InPawn);
     virtual void OnPossess(APawn* InPawn) override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void SelectNextTarget();

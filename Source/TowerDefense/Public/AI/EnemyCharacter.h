@@ -18,7 +18,6 @@ class TOWERDEFENSE_API AEnemyCharacter : public ATowerDefenseAICharacter, public
 
 public:
     AEnemyCharacter(const FObjectInitializer& ObjectInitializer);
-    virtual void Tick(float DeltaSeconds) override;
     virtual void OnDeath() override;
     virtual UWayComponent* GetWayComponent() const override;
     virtual void ReachMainBuilding(const AMainBuilding* Building) override;
@@ -34,9 +33,9 @@ protected:
 
 private:
     void InitializeRoute();
+    void OnRouteFinished();
     void DespawnAtGoal();
 
-    float RouteDistance = 0.f;
     bool bReachedGoal = false;
     TWeakObjectPtr<AMainBuilding> MainBuilding;
 };
