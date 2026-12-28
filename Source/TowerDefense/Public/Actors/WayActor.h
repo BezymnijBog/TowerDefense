@@ -20,8 +20,6 @@ class TOWERDEFENSE_API AWayActor : public AActor
 public:
     AWayActor();
 
-    virtual void OnConstruction(const FTransform& Transform) override;
-
     USplineComponent* GetWay() const;
 
     bool CanSpawnUnit(const FVector& SpawnLocation) const;
@@ -39,7 +37,7 @@ protected:
     TObjectPtr<USplineComponent> SplineComponent;
 
     UPROPERTY(VisibleAnywhere, Category = Components)
-    TArray<UUnitSpawnComponent*> SpawnComponents;
+    TObjectPtr<UUnitSpawnComponent> SpawnComponent;
 
     UPROPERTY(EditAnywhere, Category = WayActor)
     float SpawnerVolumeHalfHeight = 88.f;
@@ -62,12 +60,8 @@ protected:
 private:
     bool HaveAllUnitsSpawned() const;
     void SetupWave();
-    void OnUnitStartedSpawn(ATowerDefenseAICharacter* SpawnedUnit, UUnitSpawnComponent* SpawnedComponent);
+    void OnUnitStartedSpawn(ATowerDefenseAICharacter* SpawnedUnit);
     void OnSpawnedUnitDead(ATowerDefenseAICharacter* DeadUnit);
-
-    void CreateSpawnComponents(int32 NumOfComponents);
-    void ClearSpawnComponents();
-    void PositionSpawnComponents(const FTransform& Transform);
 
     FRotator StartRotation = FRotator::ZeroRotator;
     FTimerHandle WaveTimer;

@@ -19,5 +19,7 @@ class TOWERDEFENSE_API IWayInterface : public IInterface
     GENERATED_BODY()
 
 public:
+    static UWayComponent* GetWayComponent(const AActor* Actor);
+
     virtual UWayComponent* GetWayComponent() const = 0;
 };

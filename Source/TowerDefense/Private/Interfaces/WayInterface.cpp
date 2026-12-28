@@ -1,6 +1,12 @@
 // Made by Kurchev Aleksandr; e-mail: kurchev-al@yandex.ru
 
-
 #include "Interfaces/WayInterface.h"
 
-// Add default functionality here for any IWayInterface functions that are not pure virtual.
+UWayComponent* IWayInterface::GetWayComponent(const AActor* Actor)
+{
+    if (const IWayInterface* AsInterface = Cast<IWayInterface>(Actor); AsInterface)
+    {
+        return AsInterface->GetWayComponent();
+    }
+    return nullptr;
+}
