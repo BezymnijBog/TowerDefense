@@ -14,10 +14,10 @@ DEFINE_LOG_CATEGORY_STATIC(LogUnitEquipment, Log, All);
 void UUnitAbilitySystemComponent::ApplyEquipment()
 {
     const ACharacter* Character = Cast<ACharacter>(GetOwner());
-    USkeletalMesh* Mesh = Character && Character->GetMesh() ? Character->GetMesh()->GetSkeletalMeshAsset() : nullptr;
+    USkeletalMesh* Mesh = IsValid(Character) && IsValid(Character->GetMesh()) ? Character->GetMesh()->GetSkeletalMeshAsset() : nullptr;
     const UUnitEquipmentAssembly* Assembly =
-        Mesh ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
-    if (!Assembly || Assembly->bBakedIntoUnitDefaults || !IsValid(AttributeSet) || EquipmentEffectHandle.IsValid())
+        IsValid(Mesh) ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
+    if (!IsValid(Assembly) || Assembly->bBakedIntoUnitDefaults || !IsValid(AttributeSet) || EquipmentEffectHandle.IsValid())
     {
         return;
     }
@@ -35,7 +35,7 @@ void UUnitAbilitySystemComponent::ApplyEquipment()
     TMap<FName, float> Bonuses;
     for (const UUnitEquipmentDefinition* Item : Assembly->Loadout.GetItems())
     {
-        if (!Item)
+        if (!IsValid(Item))
         {
             continue;
         }

@@ -37,7 +37,7 @@ void UDayChoiceCard::Generate(const FDayChoice& DayChoice)
 void UDayChoiceCard::NativeConstruct()
 {
     Super::NativeConstruct();
-    if (SelectButton)
+    if (IsValid(SelectButton))
     {
         SelectButton->OnClicked.AddUniqueDynamic(this, &ThisClass::SelectChoice);
     }
@@ -45,7 +45,7 @@ void UDayChoiceCard::NativeConstruct()
 
 void UDayChoiceCard::NativeDestruct()
 {
-    if (SelectButton)
+    if (IsValid(SelectButton))
     {
         SelectButton->OnClicked.RemoveDynamic(this, &ThisClass::SelectChoice);
     }

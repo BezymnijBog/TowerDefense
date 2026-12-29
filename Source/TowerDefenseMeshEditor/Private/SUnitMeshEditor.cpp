@@ -58,7 +58,7 @@ bool SUnitMeshEditor::CanClose() const
 
 FReply SUnitMeshEditor::Preview()
 {
-    if (USkeletalMesh* Mesh = Model->Build(Status))
+    if (USkeletalMesh* Mesh = Model->Build(Status); IsValid(Mesh))
     {
         Viewport->SetMesh(Mesh);
         Status = FText::FromString(TEXT("Preview updated. Body/head skinning and socket transforms are preserved."));
@@ -87,17 +87,17 @@ FReply SUnitMeshEditor::LoadSelected()
 
 FReply SUnitMeshEditor::Save()
 {
-    if (!GEditor || GEditor->PlayWorld)
+    if (!IsValid(GEditor) || IsValid(GEditor->PlayWorld))
     {
         Status = FText::FromString(TEXT("Stop Play In Editor before saving an assembly."));
         return FReply::Handled();
     }
 
-    if (!PendingSave.IsValid())
+    if (!IsValid(PendingSave.Get()))
     {
         PendingSave.Reset(Model->SaveNew(Status));
     }
-    if (!PendingSave.IsValid())
+    if (!IsValid(PendingSave.Get()))
     {
         return FReply::Handled();
     }

@@ -15,7 +15,7 @@
 
 bool DataAssetEditor::CanSave(FText& OutStatus)
 {
-    if (!GEditor || GEditor->PlayWorld)
+    if (!IsValid(GEditor) || IsValid(GEditor->PlayWorld))
     {
         OutStatus = LOCTEXT("StopPIE", "Stop Play / Simulate before saving assets.");
         return false;

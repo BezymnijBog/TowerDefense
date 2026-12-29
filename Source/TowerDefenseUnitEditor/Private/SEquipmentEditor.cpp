@@ -51,11 +51,11 @@ TSharedRef<SWidget> SEquipmentEditor::MakeToolbar()
             3)[SNew(SButton)
                    .Text(LOCTEXT("SaveChanges", "Save Changes"))
                    .ToolTipText(LOCTEXT("SaveChangesHint", "Update Loaded Asset. The name and folder are used only when creating a new asset."))
-                   .IsEnabled_Lambda([this] { return Model->GetLoadedAsset() != nullptr; })
+                   .IsEnabled_Lambda([this] { return IsValid(Model->GetLoadedAsset()); })
                    .OnClicked(this, &SEquipmentEditor::SaveItem, false)]
         + SHorizontalBox::Slot().AutoWidth().Padding(3)[SNew(SButton)
                                                             .Text(LOCTEXT("Browse", "Browse Asset"))
-                                                            .IsEnabled_Lambda([this] { return Model->GetLoadedAsset() != nullptr; })
+                                                            .IsEnabled_Lambda([this] { return IsValid(Model->GetLoadedAsset()); })
                                                             .OnClicked(this, &SEquipmentEditor::BrowseAsset)];
 }
 
@@ -122,7 +122,7 @@ FReply SEquipmentEditor::SaveItem(bool bCreateNew)
 
 FReply SEquipmentEditor::BrowseAsset() const
 {
-    if (UUnitEquipmentDefinition* Asset = Model->GetLoadedAsset())
+    if (UUnitEquipmentDefinition* Asset = Model->GetLoadedAsset(); IsValid(Asset))
     {
         GEditor->SyncBrowserToObjects(TArray<UObject*>{ Asset });
     }

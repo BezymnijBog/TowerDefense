@@ -52,12 +52,12 @@ UUnitAttributeDefinition* UAttributeEditorModel::GetSaveTarget(bool bCreateNew, 
     {
         return nullptr;
     }
-    if (bPendingNewSave && LoadedAsset && LoadedAsset->GetOutermost()->GetName() == Path)
+    if (bPendingNewSave && IsValid(LoadedAsset) && LoadedAsset->GetOutermost()->GetName() == Path)
     {
         return LoadedAsset;
     }
     UUnitAttributeDefinition* Asset = Cast<UUnitAttributeDefinition>(DataAssetEditor::CreateAssetCopy(Draft, Path, OutStatus));
-    if (Asset)
+    if (IsValid(Asset))
     {
         LoadedAsset = Asset;
         SourceAsset = Asset;
@@ -68,12 +68,12 @@ UUnitAttributeDefinition* UAttributeEditorModel::GetSaveTarget(bool bCreateNew, 
 
 bool UAttributeEditorModel::Save(bool bCreateNew, FText& OutStatus)
 {
-    if (!DataAssetEditor::CanSave(OutStatus) || !Draft || !Draft->Validate(OutStatus))
+    if (!DataAssetEditor::CanSave(OutStatus) || !IsValid(Draft) || !Draft->Validate(OutStatus))
     {
         return false;
     }
     UUnitAttributeDefinition* Asset = GetSaveTarget(bCreateNew, OutStatus);
-    if (!Asset || !DataAssetEditor::SaveDraft(Draft, Asset, OutStatus))
+    if (!IsValid(Asset) || !DataAssetEditor::SaveDraft(Draft, Asset, OutStatus))
     {
         return false;
     }

@@ -76,7 +76,7 @@ void UGameplayAbility_HireUnit::EndAbility(const FGameplayAbilitySpecHandle Hand
 void UGameplayAbility_HireUnit::UpdateHireUnit(FGameplayEventData Payload)
 {
     const UUnitPlacementDefinition* Definition = Cast<UUnitPlacementDefinition>(Payload.OptionalObject);
-    HireClass = Definition ? Definition->ActorClass.Get() : const_cast<UClass*>(Cast<UClass>(Payload.OptionalObject));
+    HireClass = IsValid(Definition) ? Definition->ActorClass.Get() : const_cast<UClass*>(Cast<UClass>(Payload.OptionalObject));
     const AActor* DefaultActor = HireClass.GetDefaultObject();
     if (!IsValid(DefaultActor) || HireClass->HasAnyClassFlags(CLASS_Abstract))
     {
@@ -90,10 +90,10 @@ void UGameplayAbility_HireUnit::UpdateHireUnit(FGameplayEventData Payload)
     check(IsValid(PreviewActor));
 
     PreviewActor->SetPreviewMesh(*DefaultActor);
-    SpawnType = Definition ? Definition->SpawnType : EUnitSpawnType::Roadside;
+    SpawnType = IsValid(Definition) ? Definition->SpawnType : EUnitSpawnType::Roadside;
     const ACharacter* Character = Cast<ACharacter>(DefaultActor);
-    MeshRelativeLocation = Character ? Character->GetMesh()->GetRelativeLocation() : FVector::ZeroVector;
-    OriginHeight = Character ? Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.;
+    MeshRelativeLocation = IsValid(Character) ? Character->GetMesh()->GetRelativeLocation() : FVector::ZeroVector;
+    OriginHeight = IsValid(Character) ? Character->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.;
     HireCost = -FMath::Abs(Payload.EventMagnitude);
 }
 
@@ -101,13 +101,13 @@ void UGameplayAbility_HireUnit::OnHireConfirmed()
 {
     const APlayerController* Controller = Cast<APlayerController>(CurrentActorInfo->AvatarActor.Get());
     FHitResult Hit;
-    if (!Controller || !Controller->GetHitResultUnderCursor(Collision::UnitPlacement, false, Hit))
+    if (!IsValid(Controller) || !Controller->GetHitResultUnderCursor(Collision::UnitPlacement, false, Hit))
     {
         return;
     }
     const bool bCanSpawn = UpdatePlacement(Hit);
     UAbilitySystemComponent* AbilitySystemComponent = CurrentActorInfo->AbilitySystemComponent.Get();
-    if (!bCanSpawn || !AbilitySystemComponent || !CommitCheck(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo))
+    if (!bCanSpawn || !IsValid(AbilitySystemComponent) || !CommitCheck(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo))
     {
         return;
     }
@@ -142,12 +142,12 @@ AActor* UGameplayAbility_HireUnit::SpawnSelectedActor()
     {
         return nullptr;
     }
-    if (!Grid || !Grid->TryOccupyCells(Spawned, SpawnSite.Cells))
+    if (!IsValid(Grid) || !Grid->TryOccupyCells(Spawned, SpawnSite.Cells))
     {
         Spawned->Destroy();
         return nullptr;
     }
-    if (ADefenderCharacter* Defender = Cast<ADefenderCharacter>(Spawned))
+    if (ADefenderCharacter* Defender = Cast<ADefenderCharacter>(Spawned); IsValid(Defender))
     {
         Defender->SetPlacementCells(SpawnSite.Cells);
     }
@@ -180,7 +180,7 @@ FRotator UGameplayAbility_HireUnit::GetPlacementRotation() const
 bool UGameplayAbility_HireUnit::UpdatePlacement(const FHitResult& Hit)
 {
     PlacementSource = EPlacementSource::None;
-    if (!IsValid(PreviewActor) || !HireClass)
+    if (!IsValid(PreviewActor) || !IsValid(HireClass.Get()))
     {
         return false;
     }
@@ -244,12 +244,12 @@ bool UGameplayAbility_HireUnit::UpdatePreviewMaterial()
     if (bCanSpawn && PlacementSource == EPlacementSource::Grid)
     {
         const UWorldGridSubsystem* Grid = GetWorld()->GetSubsystem<UWorldGridSubsystem>();
-        bCanSpawn = Grid && Grid->AreCellsFree(SpawnSite.Cells);
+        bCanSpawn = IsValid(Grid) && Grid->AreCellsFree(SpawnSite.Cells);
     }
     else if (bCanSpawn)
     {
         const UWorldRoadSubsystem* Roads = GetWorld()->GetSubsystem<UWorldRoadSubsystem>();
-        bCanSpawn = Roads && Roads->CanSpawnUnit(PreviewActor->GetActorLocation()) && !PreviewActor->HasCollisionIntersections();
+        bCanSpawn = IsValid(Roads) && Roads->CanSpawnUnit(PreviewActor->GetActorLocation()) && !PreviewActor->HasCollisionIntersections();
     }
     PreviewActor->SetPreviewMaterial(bCanSpawn ? AllowSpawnMaterial : ForbidSpawnMaterial);
     return bCanSpawn;
@@ -258,7 +258,7 @@ bool UGameplayAbility_HireUnit::UpdatePreviewMaterial()
 bool UGameplayAbility_HireUnit::HasEnoughResources() const
 {
     const UAbilitySystemComponent* AbilitySystem = CurrentActorInfo->AbilitySystemComponent.Get();
-    if (!AbilitySystem || !HireCostEffect)
+    if (!IsValid(AbilitySystem) || !IsValid(HireCostEffect.Get()))
     {
         return false;
     }

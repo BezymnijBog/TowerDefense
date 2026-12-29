@@ -9,7 +9,7 @@
 bool UUnitEquipmentDefinition::Validate(EUnitEquipmentSlot ExpectedSlot, FText& OutError) const
 {
     const bool bSkeletalSlot = Slot == EUnitEquipmentSlot::Body || Slot == EUnitEquipmentSlot::Head;
-    if (Slot != ExpectedSlot || (bSkeletalSlot ? !SkeletalMesh : !StaticMesh) || !Offset.IsValid())
+    if (Slot != ExpectedSlot || (bSkeletalSlot ? !IsValid(SkeletalMesh) : !IsValid(StaticMesh)) || !Offset.IsValid())
     {
         OutError =
             FText::Format(NSLOCTEXT("Equipment", "InvalidItem", "{0}: choose the correct slot, mesh and a valid transform."), FText::FromString(GetPathName()));
@@ -40,7 +40,7 @@ bool FUnitEquipmentLoadout::Validate(FText& OutError) const
     const TArray<const UUnitEquipmentDefinition*> Items = GetItems();
     for (int32 Index = 0; Index < Items.Num(); ++Index)
     {
-        if (Items[Index] && !Items[Index]->Validate(static_cast<EUnitEquipmentSlot>(Index), OutError))
+        if (IsValid(Items[Index]) && !Items[Index]->Validate(static_cast<EUnitEquipmentSlot>(Index), OutError))
         {
             return false;
         }

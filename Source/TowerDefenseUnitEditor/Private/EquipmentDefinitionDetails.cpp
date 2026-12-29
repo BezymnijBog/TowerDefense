@@ -30,7 +30,7 @@ void FEquipmentDefinitionDetails::CustomizeDetails(IDetailLayoutBuilder& Builder
 void FEquipmentDefinitionDetails::GetAttachmentOptions(TArray<TSharedPtr<FString>>& Options, TArray<TSharedPtr<SToolTip>>& Tooltips, TArray<bool>& Restricted)
 {
     TArray<FString> Names;
-    if (const USkeleton* Skeleton = LoadObject<USkeleton>(nullptr, TEXT("/Game/TowerDefense/Core/Meshes/SKEL_Units.SKEL_Units")))
+    if (const USkeleton* Skeleton = LoadObject<USkeleton>(nullptr, TEXT("/Game/TowerDefense/Core/Meshes/SKEL_Units.SKEL_Units")); IsValid(Skeleton))
     {
         for (const FMeshBoneInfo& Bone : Skeleton->GetReferenceSkeleton().GetRawRefBoneInfo())
         {
@@ -38,7 +38,7 @@ void FEquipmentDefinitionDetails::GetAttachmentOptions(TArray<TSharedPtr<FString
         }
         for (const USkeletalMeshSocket* Socket : Skeleton->Sockets)
         {
-            if (Socket)
+            if (IsValid(Socket))
             {
                 Names.AddUnique(Socket->SocketName.ToString());
             }

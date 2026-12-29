@@ -43,7 +43,7 @@ void UHireMenuElement::OnButtonPressed()
     FGameplayEventData Payload;
     Payload.Target = OwnerController;
     Payload.Instigator = OwnerController;
-    Payload.OptionalObject = Info.Placement ? static_cast<UObject*>(Info.Placement.Get()) : Info.Class.Get();
+    Payload.OptionalObject = IsValid(Info.Placement) ? static_cast<UObject*>(Info.Placement.Get()) : Info.Class.Get();
     Payload.EventMagnitude = Info.Cost;
     UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(OwnerController, Mode_Placement_Start, MoveTemp(Payload));
 }

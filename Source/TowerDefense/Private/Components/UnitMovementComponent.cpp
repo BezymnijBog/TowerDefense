@@ -8,7 +8,7 @@
 bool UUnitMovementComponent::StartFollowingRoute(UWayComponent& Route)
 {
     const USplineComponent* Spline = Route.GetSpline();
-    if (!HasValidData() || !Spline || Spline->GetNumberOfSplinePoints() < 2)
+    if (!HasValidData() || !IsValid(Spline) || Spline->GetNumberOfSplinePoints() < 2)
     {
         DisableMovement();
         return false;
@@ -46,8 +46,8 @@ void UUnitMovementComponent::PhysCustom(float DeltaTime, int32 Iterations)
     }
 
     const UWayComponent* Route = WayComponent.Get();
-    const USplineComponent* Spline = Route ? Route->GetSpline() : nullptr;
-    if (!Spline)
+    const USplineComponent* Spline = IsValid(Route) ? Route->GetSpline() : nullptr;
+    if (!IsValid(Spline))
     {
         DisableMovement();
         return;

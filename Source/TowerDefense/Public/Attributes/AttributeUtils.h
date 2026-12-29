@@ -7,7 +7,7 @@
     FORCEINLINE void Set##PropertyName(float NewVal) const                                \
     {                                                                                     \
         UAbilitySystemComponent* AbilityComp = GetOwningAbilitySystemComponent();         \
-        if (ensure(AbilityComp))                                                          \
+        if (ensure(IsValid(AbilityComp)))                                                 \
         {                                                                                 \
             AbilityComp->SetNumericAttributeBase(Get##PropertyName##Attribute(), NewVal); \
         };                                                                                \

@@ -24,7 +24,7 @@ USkeletalMesh* UUnitMeshEditorModel::Build(FText& OutError) const
         return nullptr;
     }
     USkeletalMesh* Mesh = UnitMeshBuilder::Build(ResolvedParts, OutError);
-    if (Mesh)
+    if (IsValid(Mesh))
     {
         UUnitEquipmentAssembly* Equipment = NewObject<UUnitEquipmentAssembly>(Mesh);
         Equipment->Loadout = Parts.Equipment;
@@ -43,17 +43,17 @@ bool UUnitMeshEditorModel::ResolveParts(FUnitMeshParts& OutParts, FText& OutErro
         return false;
     }
     OutParts = Parts;
-    if (Parts.Equipment.Body)
+    if (IsValid(Parts.Equipment.Body))
     {
         OutParts.Body = Parts.Equipment.Body->SkeletalMesh;
     }
-    if (Parts.Equipment.Head)
+    if (IsValid(Parts.Equipment.Head))
     {
         OutParts.Head = Parts.Equipment.Head->SkeletalMesh;
     }
     const auto ApplyAttachment = [](const UUnitEquipmentDefinition* Item, FUnitMeshAttachment& Attachment)
     {
-        if (Item)
+        if (IsValid(Item))
         {
             Attachment.Mesh = Item->StaticMesh;
             Attachment.SocketOrBone = Item->SocketOrBone;
@@ -83,7 +83,7 @@ USkeletalMesh* UUnitMeshEditorModel::SaveNew(FText& OutError) const
     }
 
     USkeletalMesh* Mesh = Build(OutError);
-    if (!Mesh)
+    if (!IsValid(Mesh))
     {
         return nullptr;
     }
@@ -103,8 +103,8 @@ USkeletalMesh* UUnitMeshEditorModel::SaveNew(FText& OutError) const
 
 bool UUnitMeshEditorModel::LoadAssembly(USkeletalMesh* Mesh, FText& OutError)
 {
-    const UUnitMeshAssembly* Recipe = Mesh ? Cast<UUnitMeshAssembly>(Mesh->GetAssetUserDataOfClass(UUnitMeshAssembly::StaticClass())) : nullptr;
-    if (!Recipe)
+    const UUnitMeshAssembly* Recipe = IsValid(Mesh) ? Cast<UUnitMeshAssembly>(Mesh->GetAssetUserDataOfClass(UUnitMeshAssembly::StaticClass())) : nullptr;
+    if (!IsValid(Recipe))
     {
         OutError = FText::FromString(TEXT("Select a skeletal mesh previously created by Unit Mesh Editor in the Content Browser."));
         return false;
@@ -123,14 +123,14 @@ bool UUnitMeshEditorModel::UpdateMesh(USkeletalMesh* Source, USkeletalMesh* Targ
 TArray<FString> UUnitMeshEditorModel::GetAttachmentNames() const
 {
     TArray<FString> Names = { TEXT("None") };
-    const USkeletalMesh* Body = Parts.Equipment.Body ? Parts.Equipment.Body->SkeletalMesh.Get() : Parts.Body.Get();
-    if (!Body)
+    const USkeletalMesh* Body = IsValid(Parts.Equipment.Body) ? Parts.Equipment.Body->SkeletalMesh.Get() : Parts.Body.Get();
+    if (!IsValid(Body))
     {
         return Names;
     }
     for (const USkeletalMeshSocket* Socket : Body->GetActiveSocketList())
     {
-        if (Socket)
+        if (IsValid(Socket))
         {
             Names.AddUnique(Socket->SocketName.ToString());
         }
@@ -139,7 +139,7 @@ TArray<FString> UUnitMeshEditorModel::GetAttachmentNames() const
     {
         Names.AddUnique(Bone.Name.ToString());
     }
-    if (const USkeleton* Skeleton = Body->GetSkeleton())
+    if (const USkeleton* Skeleton = Body->GetSkeleton(); IsValid(Skeleton))
     {
         for (const FMeshBoneInfo& Bone : Skeleton->GetReferenceSkeleton().GetRawRefBoneInfo())
         {

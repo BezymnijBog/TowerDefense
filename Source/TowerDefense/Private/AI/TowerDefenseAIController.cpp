@@ -42,11 +42,11 @@ void ATowerDefenseAIController::OnDeath()
 {
     GetWorldTimerManager().ClearTimer(PositionRefreshTimer);
     RemoveCurrentAttackTarget();
-    if (BrainComponent)
+    if (IsValid(BrainComponent))
     {
         BrainComponent->StopLogic(TEXT("Is dead"));
     }
-    if (Blackboard)
+    if (IsValid(Blackboard))
     {
         Blackboard->SetValueAsFloat(BlackboardKeys.AttackRange, 0.f);
         Blackboard->SetValueAsObject(BlackboardKeys.AttackTarget, nullptr);

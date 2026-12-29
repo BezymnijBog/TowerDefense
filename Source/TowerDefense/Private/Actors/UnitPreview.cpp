@@ -37,12 +37,12 @@ void AUnitPreview::SetPreviewMesh(const AActor& Source)
     Mesh->SetSkeletalMesh(nullptr);
     StaticMesh->SetStaticMesh(nullptr);
     const USkeletalMeshComponent* SkeletalSource = Source.FindComponentByClass<USkeletalMeshComponent>();
-    if (SkeletalSource && SkeletalSource->GetSkeletalMeshAsset())
+    if (IsValid(SkeletalSource) && IsValid(SkeletalSource->GetSkeletalMeshAsset()))
     {
         Mesh->SetSkeletalMesh(SkeletalSource->GetSkeletalMeshAsset());
         Mesh->SetRelativeTransform(SkeletalSource->GetRelativeTransform());
     }
-    else if (const UStaticMeshComponent* StaticSource = Source.FindComponentByClass<UStaticMeshComponent>())
+    else if (const UStaticMeshComponent* StaticSource = Source.FindComponentByClass<UStaticMeshComponent>(); IsValid(StaticSource))
     {
         StaticMesh->SetStaticMesh(StaticSource->GetStaticMesh());
         StaticMesh->SetRelativeTransform(StaticSource == Source.GetRootComponent() ? FTransform::Identity : StaticSource->GetRelativeTransform());
@@ -51,7 +51,7 @@ void AUnitPreview::SetPreviewMesh(const AActor& Source)
 
 void AUnitPreview::SetPreviewMaterial(UMaterialInterface* Material)
 {
-    UMeshComponent* ActiveMesh = Mesh->GetSkeletalMeshAsset() ? static_cast<UMeshComponent*>(Mesh.Get()) : StaticMesh.Get();
+    UMeshComponent* ActiveMesh = IsValid(Mesh->GetSkeletalMeshAsset()) ? static_cast<UMeshComponent*>(Mesh.Get()) : StaticMesh.Get();
     for (int32 Index = 0; Index < ActiveMesh->GetNumMaterials(); ++Index)
     {
         ActiveMesh->SetMaterial(Index, Material);

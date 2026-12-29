@@ -41,7 +41,7 @@ void SUnitMeshPreview::SetMesh(USkeletalMesh* Mesh)
 {
     ConfigureLighting();
     Component->SetSkeletalMesh(Mesh);
-    if (Mesh)
+    if (IsValid(Mesh))
     {
         Client->FocusViewportOnBox(Mesh->GetBounds().GetBox(), true);
     }

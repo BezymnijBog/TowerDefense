@@ -61,7 +61,7 @@ void SUnitEditor::OnChanged(const FPropertyChangedEvent& Event)
     {
         return;
     }
-    if (Event.GetPropertyName() == GET_MEMBER_NAME_CHECKED(UUnitEditorModel, CreationParentClass) && !Model->LoadedUnit)
+    if (Event.GetPropertyName() == GET_MEMBER_NAME_CHECKED(UUnitEditorModel, CreationParentClass) && !IsValid(Model->LoadedUnit))
     {
         Model->UseParentDefaults();
     }
@@ -115,7 +115,8 @@ FReply SUnitEditor::NewFromTemplate()
         return FReply::Handled();
     }
     UBlueprint* Source = Model->SourceUnit;
-    if (!Source || !Source->GeneratedClass || !Source->GeneratedClass->IsChildOf(ATowerDefenseAICharacter::StaticClass()) || Source->Status == BS_Error)
+    if (!IsValid(Source) || !IsValid(Source->GeneratedClass) || !Source->GeneratedClass->IsChildOf(ATowerDefenseAICharacter::StaticClass())
+        || Source->Status == BS_Error)
     {
         Status = FText::FromString(TEXT("Select a compiled fighter Blueprint in Unit / template Blueprint."));
         return FReply::Handled();
@@ -167,15 +168,15 @@ FReply SUnitEditor::SaveUnit()
 FReply SUnitEditor::BrowseAssets() const
 {
     TArray<UObject*> Assets;
-    if (Model->LoadedUnit)
+    if (IsValid(Model->LoadedUnit))
     {
         Assets.Add(Model->LoadedUnit);
     }
-    if (Model->AttributeTable)
+    if (IsValid(Model->AttributeTable))
     {
         Assets.Add(Model->AttributeTable);
     }
-    if (Model->SkeletalMesh)
+    if (IsValid(Model->SkeletalMesh))
     {
         Assets.Add(Model->SkeletalMesh);
     }

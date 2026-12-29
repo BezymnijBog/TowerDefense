@@ -41,7 +41,7 @@ int32 FindAttributeDefaults(const UAbilitySystemComponent* AbilitySystem)
     for (int32 EntryIndex = 0; EntryIndex < AbilitySystem->DefaultStartingData.Num(); ++EntryIndex)
     {
         const FAttributeDefaults& Entry = AbilitySystem->DefaultStartingData[EntryIndex];
-        if (Entry.Attributes && Entry.Attributes->IsChildOf(UAICharacterAttributeSet::StaticClass()))
+        if (IsValid(Entry.Attributes.Get()) && Entry.Attributes->IsChildOf(UAICharacterAttributeSet::StaticClass()))
         {
             if (Index != INDEX_NONE)
             {
@@ -87,7 +87,7 @@ void UUnitEditorModel::ResetAttributes()
 bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
 {
     ATowerDefenseAICharacter* Unit =
-        IsValid(Blueprint) && Blueprint->GeneratedClass ? Cast<ATowerDefenseAICharacter>(Blueprint->GeneratedClass->GetDefaultObject()) : nullptr;
+        IsValid(Blueprint) && IsValid(Blueprint->GeneratedClass) ? Cast<ATowerDefenseAICharacter>(Blueprint->GeneratedClass->GetDefaultObject()) : nullptr;
     if (!IsValid(Unit) || Blueprint->Status == BS_Error)
     {
         OutError = FText::FromString(TEXT("Select a compiled Blueprint derived from TowerDefenseAICharacter."));
@@ -107,7 +107,7 @@ bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
         return false;
     }
     UDataTable* Table = Index >= 0 ? AbilitySystem->DefaultStartingData[Index].DefaultStartingTable : nullptr;
-    if (Table && Table->GetRowStruct() != FAttributeMetaData::StaticStruct())
+    if (IsValid(Table) && Table->GetRowStruct() != FAttributeMetaData::StaticStruct())
     {
         OutError = FText::FromString(TEXT("The attribute table must use AttributeMetaData rows."));
         return false;
@@ -130,7 +130,7 @@ bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
     Team = TeamId == Teams::TeamPlayer ? EUnitEditorTeam::Defender : EUnitEditorTeam::Enemy;
     ReadCharacterSettings(Unit);
     BlueprintOutputFolder.Path = FPackageName::GetLongPackagePath(Blueprint->GetOutermost()->GetName());
-    AttributeTableOutputFolder.Path = Table ? FPackageName::GetLongPackagePath(Table->GetOutermost()->GetName()) : BlueprintOutputFolder.Path;
+    AttributeTableOutputFolder.Path = IsValid(Table) ? FPackageName::GetLongPackagePath(Table->GetOutermost()->GetName()) : BlueprintOutputFolder.Path;
     SkeletalMeshOutputFolder.Path = FPackageName::GetLongPackagePath(SkeletalMesh->GetOutermost()->GetName());
     const UUnitCharacterRecipe* Recipe = Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass()));
     DefaultTags = Recipe->InnateTags;
@@ -139,10 +139,11 @@ bool UUnitEditorModel::LoadUnit(UBlueprint* Blueprint, FText& OutError)
 
 bool UUnitEditorModel::ReadRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint, FText& OutError)
 {
-    const UUnitCharacterRecipe* Recipe = Mesh ? Cast<UUnitCharacterRecipe>(Mesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
+    const UUnitCharacterRecipe* Recipe =
+        IsValid(Mesh) ? Cast<UUnitCharacterRecipe>(Mesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
     const UUnitEquipmentAssembly* Assembly =
-        Mesh ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
-    if (!Recipe || !Assembly || Recipe->Blueprint != FSoftObjectPath(Blueprint))
+        IsValid(Mesh) ? Cast<UUnitEquipmentAssembly>(Mesh->GetAssetUserDataOfClass(UUnitEquipmentAssembly::StaticClass())) : nullptr;
+    if (!IsValid(Recipe) || !IsValid(Assembly) || Recipe->Blueprint != FSoftObjectPath(Blueprint))
     {
         OutError = FText::FromString(TEXT("This Blueprint has no owned unit recipe. Select its class as Base Class to create a new unit."));
         return false;
@@ -160,7 +161,7 @@ bool UUnitEditorModel::ReadRecipe(USkeletalMesh* Mesh, UBlueprint* Blueprint, FT
 bool UUnitEditorModel::Validate(FText& OutError) const
 {
     UClass* UnitClass = CreationParentClass.Get();
-    if (!UnitClass || !UnitClass->IsChildOf(ATowerDefenseAICharacter::StaticClass()) || UnitClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated))
+    if (!IsValid(UnitClass) || !UnitClass->IsChildOf(ATowerDefenseAICharacter::StaticClass()) || UnitClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated))
     {
         OutError = FText::FromString(TEXT("Choose a non-abstract character parent or load a unit template."));
         return false;
@@ -175,14 +176,15 @@ bool UUnitEditorModel::Validate(FText& OutError) const
     {
         return false;
     }
-    if (!AnimationClass || !ControllerClass)
+    if (!IsValid(AnimationClass.Get()) || !IsValid(ControllerClass.Get()))
     {
         OutError = FText::FromString(
             TEXT("The base class needs an animation class and AI controller. Select a configured Blueprint class or set the advanced unit settings."));
         return false;
     }
     const UAnimBlueprintGeneratedClass* AnimClass = Cast<UAnimBlueprintGeneratedClass>(AnimationClass.Get());
-    if (AnimClass && AnimClass->GetTargetSkeleton() && !AnimClass->GetTargetSkeleton()->IsCompatibleForEditor(Equipment.Body->SkeletalMesh->GetSkeleton()))
+    if (IsValid(AnimClass) && IsValid(AnimClass->GetTargetSkeleton())
+        && !AnimClass->GetTargetSkeleton()->IsCompatibleForEditor(Equipment.Body->SkeletalMesh->GetSkeleton()))
     {
         OutError = FText::FromString(TEXT("The animation Blueprint and mesh must use compatible skeletons."));
         return false;
@@ -193,7 +195,8 @@ bool UUnitEditorModel::Validate(FText& OutError) const
         return false;
     }
     if (Team == EUnitEditorTeam::Defender && AttackPattern == EUnitAttackPattern::Ranged
-        && (!UnitClass->IsChildOf(AAIShootingCharacter::StaticClass()) || !ProjectileClass || SpawnSocketName.IsNone() || TargetBlackboardKey.IsNone()))
+        && (!UnitClass->IsChildOf(AAIShootingCharacter::StaticClass()) || !IsValid(ProjectileClass.Get()) || SpawnSocketName.IsNone()
+            || TargetBlackboardKey.IsNone()))
     {
         OutError = FText::FromString(TEXT("Ranged units require an AIShootingCharacter parent, projectile class, spawn socket and target Blackboard key."));
         return false;
@@ -231,9 +234,9 @@ bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, USkelet
         return false;
     }
     ATowerDefenseAICharacter* Unit =
-        Blueprint && Blueprint->GeneratedClass ? Cast<ATowerDefenseAICharacter>(Blueprint->GeneratedClass->GetDefaultObject()) : nullptr;
-    UAbilitySystemComponent* AbilitySystem = Unit ? Unit->GetAbilitySystemComponent() : nullptr;
-    if (!Unit || !AbilitySystem || !Table || !Mesh || Table->GetRowStruct() != FAttributeMetaData::StaticStruct()
+        IsValid(Blueprint) && IsValid(Blueprint->GeneratedClass) ? Cast<ATowerDefenseAICharacter>(Blueprint->GeneratedClass->GetDefaultObject()) : nullptr;
+    UAbilitySystemComponent* AbilitySystem = IsValid(Unit) ? Unit->GetAbilitySystemComponent() : nullptr;
+    if (!IsValid(Unit) || !IsValid(AbilitySystem) || !IsValid(Table) || !IsValid(Mesh) || Table->GetRowStruct() != FAttributeMetaData::StaticStruct()
         || FindAttributeDefaults(AbilitySystem) == AmbiguousAttributeDefaults)
     {
         OutError = FText::FromString(TEXT("Invalid character, AbilitySystem or attribute table."));
@@ -261,9 +264,9 @@ bool UUnitEditorModel::ApplyTo(UBlueprint* Blueprint, UDataTable* Table, USkelet
 void UUnitEditorModel::ReadCharacterSettings(ATowerDefenseAICharacter* Unit)
 {
     const ADefenderCharacter* Defender = Cast<ADefenderCharacter>(Unit);
-    AttackPattern = Defender ? Defender->GetAttackPattern() : EUnitAttackPattern::Adjacent;
-    AttackRange = Defender ? Defender->GetAttackRange() : 0.f;
-    AttackRadiusInCells = Defender ? Defender->GetAttackRadiusInCells() : 1;
+    AttackPattern = IsValid(Defender) ? Defender->GetAttackPattern() : EUnitAttackPattern::Adjacent;
+    AttackRange = IsValid(Defender) ? Defender->GetAttackRange() : 0.f;
+    AttackRadiusInCells = IsValid(Defender) ? Defender->GetAttackRadiusInCells() : 1;
     ControllerClass = Unit->AIControllerClass;
     DefaultAbilities = GetPropertyValue<TArray<FDefaultAbilityDescription>>(Unit->GetAbilitySystemComponent(), TEXT("DefaultAbilities"));
     DefaultTags = GetPropertyValue<FGameplayTagContainer>(Unit->GetAbilitySystemComponent(), TEXT("DefaultTags"));
@@ -281,13 +284,13 @@ void UUnitEditorModel::ReadCharacterSettings(ATowerDefenseAICharacter* Unit)
 
 void UUnitEditorModel::UseParentDefaults()
 {
-    if (CreationParentClass)
+    if (IsValid(CreationParentClass.Get()))
     {
         ATowerDefenseAICharacter* Unit = CreationParentClass->GetDefaultObject<ATowerDefenseAICharacter>();
         ReadCharacterSettings(Unit);
         const UUnitCharacterRecipe* Recipe =
-            SkeletalMesh ? Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
-        if (Recipe)
+            IsValid(SkeletalMesh) ? Cast<UUnitCharacterRecipe>(SkeletalMesh->GetAssetUserDataOfClass(UUnitCharacterRecipe::StaticClass())) : nullptr;
+        if (IsValid(Recipe))
         {
             // Equipment is selected afresh; do not inherit baked tags from the parent's old loadout.
             DefaultTags = Recipe->InnateTags;
@@ -301,7 +304,7 @@ bool UUnitEditorModel::AreAbilitiesValid(FText& OutError) const
 {
     for (const FDefaultAbilityDescription& Ability : DefaultAbilities)
     {
-        if (!Ability.Ability || Ability.Ability->HasAnyClassFlags(CLASS_Abstract) || Ability.Level < 1)
+        if (!IsValid(Ability.Ability.Get()) || Ability.Ability->HasAnyClassFlags(CLASS_Abstract) || Ability.Level < 1)
         {
             OutError = FText::FromString(TEXT("Every ability needs a non-abstract class and a level of at least 1."));
             return false;
@@ -325,7 +328,7 @@ void UUnitEditorModel::ApplyCharacterSettings(ATowerDefenseAICharacter* Unit) co
     FGameplayTagContainer Tags = DefaultTags;
     for (const UUnitEquipmentDefinition* Item : Equipment.GetItems())
     {
-        if (Item)
+        if (IsValid(Item))
         {
             Tags.AppendTags(Item->GrantedTags);
         }

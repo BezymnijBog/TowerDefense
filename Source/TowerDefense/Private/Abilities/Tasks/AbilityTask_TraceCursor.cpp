@@ -24,7 +24,7 @@ void UAbilityTask_TraceCursor::TickTask(float DeltaTime)
 {
     Super::TickTask(DeltaTime);
 
-    if (const APlayerController* Controller = TrackingController.Get())
+    if (const APlayerController* Controller = TrackingController.Get(); IsValid(Controller))
     {
         FHitResult HitResult;
         Controller->GetHitResultUnderCursor(Collision::UnitPlacement, false, HitResult);

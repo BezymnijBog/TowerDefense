@@ -25,7 +25,7 @@ bool HasAsset(const FString& Path)
 
 bool UUnitEditorModel::GetAssetPaths(FString& BlueprintPath, FString& TablePath, FString& MeshPath, FText& OutError) const
 {
-    if (LoadedUnit && AttributeTable && SkeletalMesh)
+    if (IsValid(LoadedUnit) && IsValid(AttributeTable) && IsValid(SkeletalMesh))
     {
         BlueprintPath = LoadedUnit->GetOutermost()->GetName();
         TablePath = AttributeTable->GetOutermost()->GetName();
@@ -48,7 +48,7 @@ bool UUnitEditorModel::Save(FText& OutError)
     {
         return false;
     }
-    if (LoadedUnit && LoadedUnit->ParentClass != CreationParentClass)
+    if (IsValid(LoadedUnit) && LoadedUnit->ParentClass != CreationParentClass)
     {
         OutError = FText::FromString(TEXT("Changing the base class requires creating a new unit."));
         return false;
@@ -58,14 +58,14 @@ bool UUnitEditorModel::Save(FText& OutError)
     {
         return false;
     }
-    const bool bNew = !LoadedUnit;
+    const bool bNew = !IsValid(LoadedUnit);
     if (bNew && (HasAsset(BlueprintPath) || HasAsset(TablePath) || HasAsset(MeshPath)))
     {
         OutError = FText::FromString(TEXT("A destination asset already exists. Choose another unit name or folder, or open the generated unit."));
         return false;
     }
     const TStrongObjectPtr<USkeletalMesh> PreparedMesh(BuildMesh(OutError));
-    if (!PreparedMesh.IsValid())
+    if (!IsValid(PreparedMesh.Get()))
     {
         return false;
     }
@@ -116,7 +116,7 @@ bool UUnitEditorModel::CreateAssets(USkeletalMesh* Mesh, const FString& Blueprin
                                                          BPTYPE_Normal,
                                                          UBlueprint::StaticClass(),
                                                          UBlueprintGeneratedClass::StaticClass());
-    if (!LoadedUnit)
+    if (!IsValid(LoadedUnit))
     {
         OutError = FText::FromString(TEXT("Blueprint creation failed. The mesh and table remain in memory; inspect the editor log."));
         return false;

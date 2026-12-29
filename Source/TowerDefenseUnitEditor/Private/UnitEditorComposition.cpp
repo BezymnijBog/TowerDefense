@@ -21,7 +21,7 @@ void AddEquipmentValues(TMap<FName, double>& Totals, const FUnitEquipmentLoadout
     double ExtraHitPointsBonus = 0.;
     for (const UUnitEquipmentDefinition* Item : Equipment.GetItems())
     {
-        if (!Item)
+        if (!IsValid(Item))
         {
             continue;
         }
@@ -46,7 +46,7 @@ void AddEquipmentValues(TMap<FName, double>& Totals, const FUnitEquipmentLoadout
 
 bool UUnitEditorModel::ValidateInputs(FText& OutError) const
 {
-    if (!Equipment.Body || !Equipment.Head || !StrengthAttributes || !DexterityAttributes || !HealthAttributes)
+    if (!IsValid(Equipment.Body) || !IsValid(Equipment.Head) || !IsValid(StrengthAttributes) || !IsValid(DexterityAttributes) || !IsValid(HealthAttributes))
     {
         OutError = FText::FromString(TEXT("Select body, head, Strength, Dexterity and Health assets. Hands, quiver and Reward are optional."));
         return false;
@@ -58,7 +58,7 @@ bool UUnitEditorModel::ValidateInputs(FText& OutError) const
     for (const UUnitAttributeDefinition* Set :
          { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), DeathThresholdAttributes.Get(), RewardAttributes.Get() })
     {
-        if (Set && !Set->Validate(OutError))
+        if (IsValid(Set) && !Set->Validate(OutError))
         {
             OutError = FText::Format(FText::FromString(TEXT("{0}: {1}")), FText::FromString(Set->GetName()), OutError);
             return false;
@@ -77,7 +77,7 @@ bool UUnitEditorModel::ComposeAttributes(TArray<FUnitEditorAttribute>& OutAttrib
     for (const UUnitAttributeDefinition* Set :
          { StrengthAttributes.Get(), DexterityAttributes.Get(), HealthAttributes.Get(), DeathThresholdAttributes.Get(), RewardAttributes.Get() })
     {
-        if (Set)
+        if (IsValid(Set))
         {
             for (const FUnitAttributeValue& Entry : Set->Attributes)
             {

@@ -6,7 +6,7 @@
 
 const ATowerDefenseWorldSettings* UWorldGridFunctionLibrary::GetWorldSettings(const UObject* WorldContext)
 {
-    check(GEngine);
+    check(IsValid(GEngine));
     const UWorld* const World = GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull);
     return IsValid(World) ? Cast<ATowerDefenseWorldSettings>(World->GetWorldSettings()) : nullptr;
 }

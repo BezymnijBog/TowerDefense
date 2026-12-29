@@ -73,7 +73,7 @@ bool AWavesManager::PrepareWave(EWaveType WaveType, float Difficulty)
     NewDefinition.WaveDuration = WaveTemplate->WaveDuration;
     for (const TPair<TSubclassOf<ATowerDefenseAICharacter>, float>& Weights : WaveTemplate->EnemyWeights)
     {
-        if (!Weights.Key || !FMath::IsFinite(Weights.Value) || Weights.Value <= 0.f)
+        if (!IsValid(Weights.Key.Get()) || !FMath::IsFinite(Weights.Value) || Weights.Value <= 0.f)
         {
             continue;
         }

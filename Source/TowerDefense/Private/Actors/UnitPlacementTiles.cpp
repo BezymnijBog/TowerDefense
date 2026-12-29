@@ -32,7 +32,7 @@ bool AUnitPlacementTiles::FindNearestSite(const FHitResult& Hit,
     const auto* Component = Cast<UInstancedStaticMeshComponent>(Hit.GetComponent());
     const UWorldGridSubsystem* Grid = Utils::GetWorldSubsystem<UWorldGridSubsystem>(this);
     FTransform InstanceTransform;
-    if (Points.IsEmpty() || !Grid || !Component || !Component->GetInstanceTransform(Hit.Item, InstanceTransform, true)
+    if (Points.IsEmpty() || !IsValid(Grid) || !IsValid(Component) || !Component->GetInstanceTransform(Hit.Item, InstanceTransform, true)
         || InstanceTransform.GetRotation().GetUpVector().Z < 1. - UE_KINDA_SMALL_NUMBER)
     {
         return false;

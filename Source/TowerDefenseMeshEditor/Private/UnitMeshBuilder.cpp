@@ -74,7 +74,7 @@ bool MergeReferencePose(const FUnitMeshParts& Parts, FReferenceSkeleton& Referen
 {
     Reference = Parts.Body->GetRefSkeleton();
     AddMissingBones(Parts.Body->GetSkeleton()->GetReferenceSkeleton(), Reference);
-    if (!Parts.Head)
+    if (!IsValid(Parts.Head))
     {
         return true;
     }
@@ -202,7 +202,7 @@ bool AppendAttachment(const FUnitMeshAttachment& Part,
                       TArray<FSkeletalMaterial>& Materials,
                       FText& OutError)
 {
-    if (!Part.Mesh)
+    if (!IsValid(Part.Mesh))
     {
         return true;
     }
@@ -248,11 +248,11 @@ bool Assemble(
     {
         return false;
     }
-    if (Parts.Head && !AppendSkinned(*Parts.Head, BindingMesh, Description, Materials, OutError))
+    if (IsValid(Parts.Head) && !AppendSkinned(*Parts.Head, BindingMesh, Description, Materials, OutError))
     {
         return false;
     }
-    const bool bShield = Parts.LeftHand.Mesh && Parts.LeftHand.Mesh->GetName().Contains(TEXT("shield"), ESearchCase::IgnoreCase);
+    const bool bShield = IsValid(Parts.LeftHand.Mesh) && Parts.LeftHand.Mesh->GetName().Contains(TEXT("shield"), ESearchCase::IgnoreCase);
     return AppendAttachment(Parts.RightHand, TEXT("Weapon_Socket_R"), BindingMesh, Description, Materials, OutError)
         && AppendAttachment(Parts.LeftHand, bShield ? TEXT("Shield_Socket") : TEXT("Weapon_Socket_L"), BindingMesh, Description, Materials, OutError)
         && AppendAttachment(Parts.Quiver, TEXT("Backpack_Socket"), BindingMesh, Description, Materials, OutError);
@@ -263,7 +263,7 @@ bool UnitMeshBuilder::ResolveAttachment(const USkeletalMesh& Body, FName SocketO
 {
     FName Bone = SocketOrBone;
     FTransform SocketTransform = FTransform::Identity;
-    if (const USkeletalMeshSocket* Socket = Body.FindSocket(SocketOrBone))
+    if (const USkeletalMeshSocket* Socket = Body.FindSocket(SocketOrBone); IsValid(Socket))
     {
         Bone = Socket->BoneName;
         SocketTransform = Socket->GetSocketLocalTransform();
@@ -279,7 +279,7 @@ bool UnitMeshBuilder::ResolveAttachment(const USkeletalMesh& Body, FName SocketO
 
 USkeletalMesh* UnitMeshBuilder::Build(const FUnitMeshParts& Parts, FText& OutError)
 {
-    if (!Parts.Body || !Parts.Body->GetSkeleton())
+    if (!IsValid(Parts.Body) || !IsValid(Parts.Body->GetSkeleton()))
     {
         Fail(TEXT("Select a body with a skeleton."), OutError);
         return nullptr;
@@ -316,7 +316,7 @@ USkeletalMesh* UnitMeshBuilder::Build(const FUnitMeshParts& Parts, FText& OutErr
 
 bool UnitMeshBuilder::ReplaceGeometry(USkeletalMesh* Source, USkeletalMesh* Target, FText& OutError)
 {
-    if (!Source || !Target || Source == Target || !Source->GetMeshDescription(0))
+    if (!IsValid(Source) || !IsValid(Target) || Source == Target || !Source->GetMeshDescription(0))
     {
         return Fail(TEXT("A prepared mesh and a different destination mesh are required."), OutError);
     }

@@ -42,7 +42,7 @@ void ATowerDefensePlayerController::SetupInputComponent()
 {
     Super::SetupInputComponent();
 
-    if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+    if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()); IsValid(Subsystem))
     {
         Subsystem->AddMappingContext(MovementMappingContext, 0);
         Subsystem->AddMappingContext(CommonMappingContext, -1);

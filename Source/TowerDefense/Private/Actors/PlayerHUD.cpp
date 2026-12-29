@@ -12,7 +12,7 @@ void APlayerHUD::BeginPlay()
 
     APlayerController* Controller = GetOwningPlayerController();
     if (!IsValid(Controller) || !Controller->IsLocalController()
-        || !ensure(HudWidgetClass && HudWidgetClass->ImplementsInterface(UPlayerHudInterface::StaticClass())))
+        || !ensure(IsValid(HudWidgetClass.Get()) && HudWidgetClass->ImplementsInterface(UPlayerHudInterface::StaticClass())))
     {
         return;
     }
