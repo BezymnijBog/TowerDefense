@@ -35,5 +35,7 @@ void UTowerDefenseAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
     }
 
     GroundSpeed = OwnerMovement->GetVelocityForNavMovement().Length();
+    const float MaxSpeed = OwnerMovement->GetMaxSpeed();
+    MovementPlayRate = MaxSpeed > UE_SMALL_NUMBER ? GroundSpeed / MaxSpeed : 0.f;
     bIsDead = OwningCharacter->IsDead();
 }

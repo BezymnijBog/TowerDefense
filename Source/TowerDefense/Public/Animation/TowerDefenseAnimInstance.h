@@ -21,6 +21,9 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Animation)
     float GroundSpeed = 0.f;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Animation)
+    float MovementPlayRate = 0.f;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Animation)
     bool bIsDead = false;
 
