@@ -16,7 +16,7 @@
 #include "Widgets/BuildingUpgradeWidget.h"
 #include "Widgets/ProgressBarWidget.h"
 
-ABaseBuilding::ABaseBuilding()
+ABaseBuilding::ABaseBuilding(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
     TeamId = Teams::TeamPlayer;
     Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));

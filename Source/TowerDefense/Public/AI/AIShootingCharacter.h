@@ -7,6 +7,8 @@
 #include "Interfaces/ShooterInterface.h"
 #include "AIShootingCharacter.generated.h"
 
+class AProjectile;
+
 /**
  * 
  */
@@ -18,6 +20,7 @@ class TOWERDEFENSE_API AAIShootingCharacter : public ADefenderCharacter, public 
 public:
     AAIShootingCharacter(const FObjectInitializer& ObjectInitializer);
 
+    virtual bool CanFire() const override;
     virtual void ActivateProjectile() override;
     virtual void LaunchActiveProjectile() override;
 

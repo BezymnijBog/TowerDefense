@@ -62,26 +62,29 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = GameplayAbilityInput)
     TObjectPtr<UMaterialInterface> ForbidSpawnMaterial;
 
-private:
-    enum class EPlacementSource : uint8
-    {
-        None,
-        Legacy,
-        Grid
-    };
+    UPROPERTY(EditDefaultsOnly, Category = GameplayAbilityInput)
+    float RotationStep = 45.f;
 
+private:
     UFUNCTION()
     void UpdateHireUnit(FGameplayEventData Payload);
+
     void OnHireConfirmed();
     void OnHireCancelled();
     void RotatePreviewMesh(const FInputActionValue& RotationValue);
-    bool UpdatePlacement(const FHitResult& Hit);
+    bool TrySpawnPreviewAtLocation(const FHitResult& Hit);
+
+    bool CanPlaceUnit(const FHitResult& Hit, FUnitSpawnSite& OutSpawnSite) const;
+    bool HasEnoughResources() const;
+
+    void UpdateUnitPlacement(const FVector& SurfacePoint) const;
+    void UpdatePreviewMaterial(bool bCanSpawn) const;
+
     void ActivateInputContext(const APlayerController* Controller);
     void DeactivateInputContext(const APlayerController* Controller) const;
-    bool UpdatePreviewMaterial();
+
     FRotator GetPlacementRotation() const;
     AActor* SpawnSelectedActor();
-    bool HasEnoughResources() const;
 
     UPROPERTY()
     TSubclassOf<AActor> HireClass;
@@ -101,6 +104,4 @@ private:
     double RotationOffset = 0.;
     double OriginHeight = 0.;
     float HireCost = 0;
-    EPlacementSource PlacementSource = EPlacementSource::None;
-    bool bAllowLegacyPlacement = false;
 };

@@ -31,4 +31,6 @@ class TOWERDEFENSE_API IUnitPlacementSurface
 
 public:
     virtual bool FindSpawnSite(const FHitResult& Hit, EUnitSpawnType SpawnType, FUnitSpawnSite& OutSite) const = 0;
+
+    static bool FindSpawnSite(const AActor* Surface, const FHitResult& Hit, EUnitSpawnType SpawnType, FUnitSpawnSite& OutSite);
 };

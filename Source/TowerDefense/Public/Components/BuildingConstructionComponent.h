@@ -38,6 +38,7 @@ class TOWERDEFENSE_API UBuildingConstructionComponent : public UActorComponent, 
 
 public:
     UBuildingConstructionComponent();
+    void SetConstructedTierDefaults(int32 TierCount);
 
     virtual bool CanStartConstruction() const override;
     virtual void StartConstruction() override;

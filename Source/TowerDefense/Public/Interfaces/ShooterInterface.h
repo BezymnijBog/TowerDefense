@@ -6,9 +6,6 @@
 #include "UObject/Interface.h"
 #include "ShooterInterface.generated.h"
 
-class AProjectile;
-
-// This class does not need to be modified.
 UINTERFACE(MinimalAPI)
 class UShooterInterface : public UInterface
 {
@@ -20,6 +17,9 @@ class TOWERDEFENSE_API IShooterInterface : public IInterface
     GENERATED_BODY()
 
 public:
+    static bool CanFire(const AActor* Actor);
+
+    virtual bool CanFire() const = 0;
     virtual void ActivateProjectile() = 0;
     virtual void LaunchActiveProjectile() = 0;
 };

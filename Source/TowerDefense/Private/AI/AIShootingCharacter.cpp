@@ -13,6 +13,11 @@ AAIShootingCharacter::AAIShootingCharacter(const FObjectInitializer& ObjectIniti
     ProjectileMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+bool AAIShootingCharacter::CanFire() const
+{
+    return IsValid(this) && !IsDead();
+}
+
 void AAIShootingCharacter::ActivateProjectile()
 {
     if (ActiveProjectile.IsValid())

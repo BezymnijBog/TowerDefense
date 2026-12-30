@@ -14,6 +14,12 @@ UBuildingConstructionComponent::UBuildingConstructionComponent()
     PrimaryComponentTick.bCanEverTick = false;
 }
 
+void UBuildingConstructionComponent::SetConstructedTierDefaults(int32 TierCount)
+{
+    Tiers.SetNum(TierCount);
+    bStartsConstructed = true;
+}
+
 bool UBuildingConstructionComponent::CanStartConstruction() const
 {
     const AActor* Owner = GetOwner();

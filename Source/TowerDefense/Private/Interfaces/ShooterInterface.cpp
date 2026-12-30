@@ -2,4 +2,10 @@
 
 #include "Interfaces/ShooterInterface.h"
 
-// Add default functionality here for any IShooterInterface functions that are not pure virtual.
+#include "GameFramework/Actor.h"
+
+bool IShooterInterface::CanFire(const AActor* Actor)
+{
+    const IShooterInterface* Shooter = IsValid(Actor) ? Cast<IShooterInterface>(Actor) : nullptr;
+    return Shooter && Shooter->CanFire();
+}

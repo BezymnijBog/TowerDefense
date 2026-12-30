@@ -31,7 +31,7 @@ class TOWERDEFENSE_API ABaseBuilding :
     GENERATED_BODY()
 
 public:
-    ABaseBuilding();
+    ABaseBuilding(const FObjectInitializer& ObjectInitializer);
 
     virtual FGenericTeamId GetGenericTeamId() const override;
     virtual void SetGenericTeamId(const FGenericTeamId& TeamID) override;
@@ -50,7 +50,7 @@ public:
     virtual bool CanStartConstruction() const override;
 
 protected:
-    void ApplyConstructionState(bool bActive, UStaticMesh* StageMesh);
+    virtual void ApplyConstructionState(bool bActive, UStaticMesh* StageMesh);
 
     UPROPERTY(VisibleAnywhere, Category = "Components")
     TObjectPtr<UBuildingConstructionComponent> Construction;

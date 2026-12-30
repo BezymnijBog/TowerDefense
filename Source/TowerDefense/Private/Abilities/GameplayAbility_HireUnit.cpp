@@ -16,24 +16,8 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "Subsystems/WorldRoadSubsystem.h"
 #include "Subsystems/WorldGridSubsystem.h"
 #include "Utils/BaseUtils.h"
-
-namespace
-{
-FVector SnappedToGrid(const FVector& Input, const FVector& GridSize, const FVector& GridOffset)
-{
-    const auto SnappedToAxis = [](double Value, double Size, double Offset)
-    {
-        return FMath::RoundHalfFromZero((Value - Offset) / Size) * Size + Offset;
-    };
-
-    return { SnappedToAxis(Input.X, GridSize.X, GridOffset.X),
-             SnappedToAxis(Input.Y, GridSize.Y, GridOffset.Y),
-             SnappedToAxis(Input.Z, GridSize.Z, GridOffset.Z) };
-}
-} // namespace
 
 void UGameplayAbility_HireUnit::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
                                                 const FGameplayAbilityActorInfo* ActorInfo,
@@ -43,13 +27,12 @@ void UGameplayAbility_HireUnit::ActivateAbility(const FGameplayAbilitySpecHandle
     Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
     check(TriggerEventData);
     APlayerController* const PlayerController = Cast<APlayerController>(ActorInfo->AvatarActor.Get());
-    bAllowLegacyPlacement = !TActorIterator<AUnitPlacementTiles>(GetWorld());
     RotationOffset = 0.;
     ActivateInputContext(PlayerController);
     UpdateHireUnit(*TriggerEventData);
 
     CursorTask = UAbilityTask_TraceCursor::TraceCursorTask(this, TEXT("CursorTraceTask"), PlayerController);
-    CursorTask->CursorPositionChanged.BindWeakLambda(this, [this](const FHitResult& Hit) { UpdatePlacement(Hit); });
+    CursorTask->CursorPositionChanged.BindWeakLambda(this, [this](const FHitResult& Hit) { TrySpawnPreviewAtLocation(Hit); });
     CursorTask->ReadyForActivation();
 
     WaitUpdateTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, TriggerEventData->EventTag);
@@ -105,7 +88,8 @@ void UGameplayAbility_HireUnit::OnHireConfirmed()
     {
         return;
     }
-    const bool bCanSpawn = UpdatePlacement(Hit);
+
+    const bool bCanSpawn = TrySpawnPreviewAtLocation(Hit);
     UAbilitySystemComponent* AbilitySystemComponent = CurrentActorInfo->AbilitySystemComponent.Get();
     if (!bCanSpawn || !IsValid(AbilitySystemComponent) || !CommitCheck(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo))
     {
@@ -125,17 +109,12 @@ void UGameplayAbility_HireUnit::OnHireConfirmed()
     FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(HireCostEffect);
     SpecHandle = UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, Action_Money_Change, HireCost);
     AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data);
-    UpdatePreviewMaterial();
+    UpdatePreviewMaterial(false);
 }
 
 AActor* UGameplayAbility_HireUnit::SpawnSelectedActor()
 {
     const FTransform Transform(PreviewActor->GetActorRotation(), PreviewActor->GetActorLocation());
-    if (PlacementSource != EPlacementSource::Grid)
-    {
-        return GetWorld()->SpawnActor<AActor>(HireClass, Transform);
-    }
-
     UWorldGridSubsystem* Grid = GetWorld()->GetSubsystem<UWorldGridSubsystem>();
     AActor* Spawned = GetWorld()->SpawnActorDeferred<AActor>(HireClass, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if (!IsValid(Spawned))
@@ -167,40 +146,38 @@ void UGameplayAbility_HireUnit::RotatePreviewMesh(const FInputActionValue& Rotat
         return;
     }
 
-    RotationOffset = FRotator::NormalizeAxis(RotationOffset + RotationValue.Get<float>() * 15.);
+    RotationOffset = FRotator::NormalizeAxis(RotationOffset + RotationValue.Get<float>() * RotationStep);
     PreviewActor->SetActorRotation(GetPlacementRotation());
+}
+
+bool UGameplayAbility_HireUnit::TrySpawnPreviewAtLocation(const FHitResult& Hit)
+{
+    const bool bCanSpawn = CanPlaceUnit(Hit, SpawnSite);
+    UpdateUnitPlacement(bCanSpawn ? SpawnSite.Transform.GetLocation() : FVector(Hit.ImpactPoint));
+    UpdatePreviewMaterial(bCanSpawn);
+    return bCanSpawn;
+}
+
+bool UGameplayAbility_HireUnit::CanPlaceUnit(const FHitResult& Hit, FUnitSpawnSite& OutSpawnSite) const
+{
+    const UWorldGridSubsystem* Grid = GetWorld()->GetSubsystem<UWorldGridSubsystem>();
+    if (!IsValid(PreviewActor) || !IsValid(HireClass.Get()) || !IsValid(Grid)) [[unlikely]]
+    {
+        return false;
+    }
+
+    return IUnitPlacementSurface::FindSpawnSite(Hit.GetActor(), Hit, SpawnType, OutSpawnSite) && Grid->AreCellsFree(OutSpawnSite.Cells) && HasEnoughResources();
 }
 
 FRotator UGameplayAbility_HireUnit::GetPlacementRotation() const
 {
-    const double SiteYaw = PlacementSource == EPlacementSource::Grid ? SpawnSite.Transform.Rotator().Yaw : 0.;
-    return FRotator(0., SiteYaw + RotationOffset, 0.);
+    return FRotator(0., SpawnSite.Transform.Rotator().Yaw + RotationOffset, 0.);
 }
 
-bool UGameplayAbility_HireUnit::UpdatePlacement(const FHitResult& Hit)
+void UGameplayAbility_HireUnit::UpdateUnitPlacement(const FVector& SurfacePoint) const
 {
-    PlacementSource = EPlacementSource::None;
-    if (!IsValid(PreviewActor) || !IsValid(HireClass.Get()))
-    {
-        return false;
-    }
-    if (const IUnitPlacementSurface* Surface = Cast<IUnitPlacementSurface>(Hit.GetActor()))
-    {
-        PlacementSource = Surface->FindSpawnSite(Hit, SpawnType, SpawnSite) ? EPlacementSource::Grid : EPlacementSource::None;
-    }
-    else if (Hit.bBlockingHit && bAllowLegacyPlacement && SpawnType == EUnitSpawnType::Roadside)
-    {
-        PlacementSource = EPlacementSource::Legacy;
-    }
-    if (Hit.bBlockingHit)
-    {
-        const bool bLegacySite = PlacementSource == EPlacementSource::Legacy;
-        const FVector SurfacePoint = PlacementSource == EPlacementSource::Grid ? SpawnSite.Transform.GetLocation() : FVector(Hit.ImpactPoint);
-        const FVector Location =
-            bLegacySite ? SnappedToGrid(SurfacePoint - MeshRelativeLocation, GridSize, GridOffset) : SurfacePoint + FVector(0., 0., OriginHeight);
-        PreviewActor->SetActorLocationAndRotation(Location, GetPlacementRotation(), bLegacySite);
-    }
-    return UpdatePreviewMaterial();
+    const FVector Location = SurfacePoint + FVector(0., 0., OriginHeight);
+    PreviewActor->SetActorLocationAndRotation(Location, GetPlacementRotation());
 }
 
 void UGameplayAbility_HireUnit::ActivateInputContext(const APlayerController* Controller)
@@ -238,21 +215,9 @@ void UGameplayAbility_HireUnit::DeactivateInputContext(const APlayerController* 
     }
 }
 
-bool UGameplayAbility_HireUnit::UpdatePreviewMaterial()
+void UGameplayAbility_HireUnit::UpdatePreviewMaterial(bool bCanSpawn) const
 {
-    bool bCanSpawn = PlacementSource != EPlacementSource::None && HasEnoughResources();
-    if (bCanSpawn && PlacementSource == EPlacementSource::Grid)
-    {
-        const UWorldGridSubsystem* Grid = GetWorld()->GetSubsystem<UWorldGridSubsystem>();
-        bCanSpawn = IsValid(Grid) && Grid->AreCellsFree(SpawnSite.Cells);
-    }
-    else if (bCanSpawn)
-    {
-        const UWorldRoadSubsystem* Roads = GetWorld()->GetSubsystem<UWorldRoadSubsystem>();
-        bCanSpawn = IsValid(Roads) && Roads->CanSpawnUnit(PreviewActor->GetActorLocation()) && !PreviewActor->HasCollisionIntersections();
-    }
     PreviewActor->SetPreviewMaterial(bCanSpawn ? AllowSpawnMaterial : ForbidSpawnMaterial);
-    return bCanSpawn;
 }
 
 bool UGameplayAbility_HireUnit::HasEnoughResources() const
