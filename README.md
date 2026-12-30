@@ -66,5 +66,7 @@ This allows me to continuously improve both the gameplay and the underlying code
 
 ## Acknowledgments & Credits
 This project uses the following open-source/free components:
-* [Gold icons created by Prosymbols Premium - Flaticon](https://www.flaticon.com/free-icons/gold )
-* [Skull icons created by Smashicons - Flaticon](https://www.flaticon.com/free-icons/skull )
+* [Gold icons created by Prosymbols Premium - Flaticon](https://www.flaticon.com/free-icons/gold)
+* [Skull icons created by Smashicons - Flaticon](https://www.flaticon.com/free-icons/skull)
+* [Upgrade icons created by Smashicons - Flaticon](https://www.flaticon.com/free-icons/upgrade)
+* [Tinymen - Basic Tiles](https://www.fab.com/listings/b86d206e-e05c-49e3-b012-112cc51d16cd)
